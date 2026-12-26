@@ -12,3 +12,4 @@ play ARM64 ARM64 3
 play SPIRE SPIRE 2
 STS_CONTROLLERS=fake play controller ARM64 1
 tests/test-steam-tools.sh "$app"
+tests/test-discord.sh "$app"

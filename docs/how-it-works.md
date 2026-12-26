@@ -19,6 +19,7 @@ The Java code is the same on every processor. Only the native parts are replaced
 | `libsteam_api` | `mts-launcher.jar` and `mod-uploader.jar` (the one in `desktop-1.0.jar` already has arm64 code) | `steamworks4j` |
 | `libjinput-osx` | `desktop-1.0.jar` | `jinput` |
 | `libjnidispatch` | `desktop-1.0.jar` | `jna` |
+| `libdiscord-rpc` | `desktop-1.0.jar` | `discord` |
 
 ## How the game finds its libraries
 
@@ -30,7 +31,6 @@ those stay as they are too.
 
 ## What stays Intel
 
-- `darwin/libdiscord-rpc.dylib` in `desktop-1.0.jar`. The Steam build of the game never loads it, nor JNA, which only Discord uses.
 - `openal.dylib` in `mts-launcher.jar` and `mod-uploader.jar`. These programs play no sound.
 - Outside the app: BaseMod's ImGui library and the LWJGL 3 libraries in ModTheSpire. ModTheSpire's `--imgui` option needs them, and
   does not work on arm64.

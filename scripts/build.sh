@@ -22,7 +22,7 @@ echo "Stock app: $stock"
 
 rm -rf "$out"
 mkdir -p work/logs
-for component in java launcher libgdx lwjgl openal steamworks4j jinput jna; do
+for component in java launcher libgdx lwjgl openal steamworks4j jinput jna discord; do
   echo "Building $component"
   "components/$component/build.sh" > "work/logs/$component.log" 2>&1 ||
     { tail -30 "work/logs/$component.log" >&2; die "$component failed; see work/logs/$component.log"; }

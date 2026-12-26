@@ -37,7 +37,7 @@ get() {  # URL FILE CHECKSUM
   [ -f "$hand/downloads/$2" ] || curl -fL -o "$hand/downloads/$2" "$1"
   echo "$3  $hand/downloads/$2" | shasum -a "$([ ${#3} = 64 ] && echo 256 || echo 512)" -c -
 }
-functions() { nm -arch "$1" -gU "$2" | awk '{print $3}' | grep -E '^_(Java_|JNI_|al)' | LC_ALL=C sort -u; }
+functions() { nm -arch "$1" -gU "$2" | awk '{print $3}' | grep -E '^_(Java_|JNI_|al|Discord_)' | LC_ALL=C sort -u; }
 check_library() {  # NEW_LIBRARY JAR ORIGINAL_ENTRY
   unzip -p "$stock/$2" "$3" > "$hand/original"
   lipo "$1" -verify_arch arm64 &&
@@ -260,9 +260,30 @@ check_library "$hand/game/com/sun/jna/darwin/libjnidispatch.jnilib" desktop-1.0.
 
 Check: it says 72 functions.
 
-## 9. Put the app together
+## 9. Discord
 
-A copy of the stock app gets the new launcher, the new Java runtime, eight libraries in the game jar and two in each
+```bash
+get https://github.com/discord/discord-rpc/archive/refs/tags/v3.4.0.tar.gz discord.tar.gz \
+  e13427019027acd187352dacba6c65953af66fdf3c35fcf38fc40b454a9d7855
+get https://github.com/Tencent/rapidjson/archive/refs/tags/v1.1.0.tar.gz rapidjson.tar.gz \
+  bf7ced29704a1e696fbccf2a2b4ea068e7774fa37f6d7dd4039d0787f8bed98e
+tar -xf "$hand/downloads/discord.tar.gz" -C "$hand/src"
+tar -xf "$hand/downloads/rapidjson.tar.gz" -C "$hand/src"
+discord=$hand/src/discord-rpc-3.4.0
+flags=(-arch arm64 -mmacosx-version-min=11.0 -O2 -DNDEBUG -fPIC -DDISCORD_OSX -DDISCORD_DYNAMIC_LIB -DDISCORD_BUILDING_SDK
+  -I"$discord/include" -isystem "$hand/src/rapidjson-1.1.0/include")
+clang "${flags[@]}" -c "$discord/src/discord_register_osx.m" -o "$discord/register.o"
+mkdir -p "$hand/game/darwin"
+clang++ -std=c++14 "${flags[@]}" -dynamiclib "$discord"/src/{discord_rpc,rpc_connection,serialization,connection_unix}.cpp "$discord/register.o" \
+  -framework AppKit -install_name @rpath/libdiscord-rpc.dylib -o "$hand/game/darwin/libdiscord-rpc.dylib"
+check_library "$hand/game/darwin/libdiscord-rpc.dylib" desktop-1.0.jar darwin/libdiscord-rpc.dylib
+```
+
+Check: it says 9 functions.
+
+## 10. Put the app together
+
+A copy of the stock app gets the new launcher, the new Java runtime, nine libraries in the game jar and two in each
 jar of the mod tools. A jar stores the time of each file; with a fixed time, the same build always gives the same jar.
 
 ```bash
@@ -276,13 +297,14 @@ find "$hand/game" "$hand/mts" -type f -exec touch -t 202212180000 {} +
 jar uf "$app/Contents/Resources/desktop-1.0.jar" \
   -C "$hand/game" libgdx.dylib -C "$hand/game" libgdx-freetype.dylib -C "$hand/game" libgdx-controllers-desktop.dylib \
   -C "$hand/game" liblwjgl.dylib -C "$hand/game" openal.dylib -C "$hand/game" libsteamworks4j.dylib \
-  -C "$hand/game" libjinput-osx.jnilib -C "$hand/game" com/sun/jna/darwin/libjnidispatch.jnilib
+  -C "$hand/game" libjinput-osx.jnilib -C "$hand/game" com/sun/jna/darwin/libjnidispatch.jnilib \
+  -C "$hand/game" darwin/libdiscord-rpc.dylib
 for tool in mts-launcher mod-uploader; do
   jar uf "$app/Contents/Resources/$tool.jar" -C "$hand/mts" libsteam_api.dylib -C "$hand/mts" libsteamworks4j.dylib
 done
 ```
 
-## 10. Check the app
+## 11. Check the app
 
 This compares the whole app with the stock app, and prints one line that starts with `OK`:
 

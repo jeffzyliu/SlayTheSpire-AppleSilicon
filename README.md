@@ -33,7 +33,7 @@ To build again later, the scripts need the original game: rename the first `Slay
 
 ## Limitations
 
-- The Steam build of the game does not use Discord, so the Discord library is not rebuilt.
+- The Steam build of the game does not use Discord. The library for it is rebuilt, but it has not been tried with the real Discord.
 - Game controllers are tested only with a made-up one. `tests/check-controller.sh` checks a real one, step by step.
 - ModTheSpire's `--imgui` option does not work.
 - The mod uploader (a tool for mod authors) runs, but it has not been tried with the real Steam.

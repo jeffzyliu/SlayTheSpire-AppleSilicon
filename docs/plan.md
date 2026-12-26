@@ -10,12 +10,12 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] Benchmark arm64 against Intel (`./sts bench 4`). Results: [benchmark.md](benchmark.md).
 - [x] 4. Compile the last prebuilt libraries: LWJGL 2.9.2 and OpenAL Soft.
 - [x] 4b. Optional: the libraries of the mod uploader.
-- [ ] 4c. Optional: Discord.
+- [x] 4c. Optional: Discord. This also tests JNA.
 - [x] 5a. Mod tests: ModTheSpire with BaseMod and StSLib, then the longer mod list (18 mods). Same game states as Intel.
 - [x] 5b. Test the Steam mod launcher against a stand-in for `libsteam_api`.
 - [x] 5c. `./sts install` and `./sts restore`, which carry the saves and can undo. Tested only on a made-up Steam folder.
 - [x] 5d. Controllers: a simulated controller plays a turn, on arm64 as on Intel. `tests/check-controller.sh` is the guided check for a real one.
-- [ ] 6. Checks on GitHub for what needs no Steam files.
+- [x] 6. Checks on GitHub for what needs no Steam files (`tests/ci.sh`). They ran only on this Mac so far; the first push starts them on GitHub.
 
 ## Later: only when all steps above are done
 

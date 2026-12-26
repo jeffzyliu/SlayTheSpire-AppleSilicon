@@ -11,9 +11,10 @@ out=$root/work/out     # what the components deliver: Contents/ and jars/NAME.ja
 game_jar=desktop-1.0.jar
 tool_jars=(mts-launcher.jar mod-uploader.jar)
 game_libraries=(libgdx.dylib libgdx-freetype.dylib libgdx-controllers-desktop.dylib liblwjgl.dylib openal.dylib
-  libsteamworks4j.dylib libjinput-osx.jnilib com/sun/jna/darwin/libjnidispatch.jnilib)
+  libsteamworks4j.dylib libjinput-osx.jnilib com/sun/jna/darwin/libjnidispatch.jnilib darwin/libdiscord-rpc.dylib)
 tool_libraries=(libsteamworks4j.dylib libsteam_api.dylib)  # in each of the tool_jars
 stock_hashes=$root/tests/reference/stock-2.3.4.sha256
+stock_functions=$root/tests/reference/stock-2.3.4.functions # lines "JAR LIBRARY" and "JAR LIBRARY FUNCTION"
 
 stock=${STOCK_APP:-$root/SlayTheSpire-stock.app}
 [ -n "${STOCK_APP:-}" ] || [ -d "$stock" ] || stock="$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire/SlayTheSpire.app"
@@ -58,22 +59,24 @@ replace_once() {
   OLD=$2 NEW=$3 perl -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/' "$1"
 }
 
-# native_exports ARCH FILE: the functions that Java (or LWJGL, for OpenAL) looks up by name
-native_exports() { nm -arch "$1" -gU "$2" | awk '{print $3}' | { grep -E '^_(Java_|JNI_|al)' || true; } | LC_ALL=C sort -u; }
+# native_exports ARCH FILE: the functions that Java (or LWJGL for OpenAL, or JNA for Discord) looks up by name
+native_exports() { nm -arch "$1" -gU "$2" | awk '{print $3}' | { grep -E '^_(Java_|JNI_|al|Discord_)' || true; } | LC_ALL=C sort -u; }
 
 # without_local_paths FILE: a path of this Mac in a file means that the same build gives another file elsewhere
 without_local_paths() { ! LC_ALL=C grep -qaF "$root" "$1" || die "$1 contains the path $root"; }
 
 # deliver FILE JAR ENTRY [ORIGINAL]: check a library and hand it to the app as ENTRY of JAR. It must be arm64 and export
-# what the x86_64 library in the stock app exports; ORIGINAL names that library if it is not ENTRY.
+# what the x86_64 library in the stock app exports; ORIGINAL names that library if it is not ENTRY. The names of these
+# functions are stored, so that the checks on GitHub can do without the stock app.
 deliver() {
-  local original=$root/work/original.bin missing
-  unzip -p "$stock/Contents/Resources/$2" "${4:-$3}" > "$original" || die "no ${4:-$3} in $2 of $stock"
+  local expected missing
+  grep -qxF "$2 ${4:-$3}" "$stock_functions" || die "no ${4:-$3} of $2 in $stock_functions"
+  expected=$(awk -v jar="$2" -v entry="${4:-$3}" '$1 == jar && $2 == entry && $3 {print $3}' "$stock_functions")
   lipo "$1" -verify_arch arm64 || die "$1 is not arm64"
   without_local_paths "$1"
-  missing=$(LC_ALL=C comm -23 <(native_exports x86_64 "$original") <(native_exports arm64 "$1"))
+  missing=$(LC_ALL=C comm -23 <(echo "$expected" | sed '/^$/d') <(native_exports arm64 "$1"))
   [ -z "$missing" ] || die "$1 lacks functions of the original: $missing"
-  echo "$2/$3: arm64, $(native_exports x86_64 "$original" | wc -l | tr -d ' ') functions of the original present"
+  echo "$2/$3: arm64, $(echo "$expected" | sed '/^$/d' | wc -l | tr -d ' ') functions of the original present"
   mkdir -p "$(dirname "$out/jars/$2/$3")"
   cp "$1" "$out/jars/$2/$3"
 }

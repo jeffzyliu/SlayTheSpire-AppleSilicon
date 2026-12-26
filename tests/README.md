@@ -16,6 +16,8 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
 call. The log must match that of the stock app. The answer to the last call of the uploader is an error, because after a success it opens a page
 in the real Steam. The test also loads the real library, which must find no Steam.
 
+`test-discord.sh` uses the Discord classes of the game, and with them JNA, against `discord/fake_discord.py`, a stand-in for the Discord app.
+
 `test-mods.sh` plays with ModTheSpire, BaseMod and StSLib from your Workshop folder, and with `--list` with your own default mod list. Workshop
 mods change, so there is no stored reference: it plays with the stock app and with ours, and compares. `harness/HarnessMod.java` makes the
 harness itself a mod.
@@ -25,6 +27,9 @@ harness itself a mod.
 `test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
 `test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Run both after a change to `lwjgl` or
 `openal`. The window of the second one is visible and takes the focus.
+
+`ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For it, the names
+of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.
 
 Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, long runs.
 

@@ -1,0 +1,12 @@
+0 {"v":1,"client_id":"406644123832156160"}
+1 {"cmd":"SEND_ACTIVITY_JOIN_INVITE","args":{"user_id":"123456789012345678"},"nonce":"N"}
+1 {"nonce":"N","cmd":"SET_ACTIVITY","args":{"pid":0,"activity":{"state":"Act 1 ⚔","details":"Ironclad","timestamps":{"start":5000000000,"end":5000000001},"assets":{"large_image":"large","large_text":"large text","small_image":"small","small_text":"small text"},"party":{"id":"party","size":[2,4]},"secrets":{"join":"join","spectate":"spectate"},"instance":true}}}
+1 {"nonce":"N","cmd":"SUBSCRIBE","evt":"ACTIVITY_JOIN"}
+1 {"nonce":"N","cmd":"SUBSCRIBE","evt":"ACTIVITY_JOIN_REQUEST"}
+1 {"nonce":"N","cmd":"SUBSCRIBE","evt":"ACTIVITY_SPECTATE"}
+ready: 123456789012345678 Härness ⚔ 0001 abc
+join: join me
+spectate: look at me
+request: 123456789012345678 Härness ⚔
+error: 4000 Go away
+end
