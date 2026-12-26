@@ -19,6 +19,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 7a. Every change to downloaded source is a patch file in `components/NAME/patches/`. The app stayed identical, byte for byte.
 - [x] 7b. Compile steamworks4j with `clang` alone, without Premake and an Xcode project.
 - [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
+- [x] 8. The user installed the app in the real Steam folder and played, with mods: it works. `./sts install` now keeps a mod launcher that is not the stock one.
 
 ## Later: only when all steps above are done
 
@@ -36,4 +37,3 @@ Update this file with every step. It is the place where work stops and starts ag
 
 - Play for a few minutes with Steam: sound, sharpness of the window, mods.
 - Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
-- Run the installer on the real Steam folder.

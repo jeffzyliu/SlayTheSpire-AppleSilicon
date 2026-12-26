@@ -68,6 +68,31 @@ while IFS= read -r item; do
   count=$((count + 1))
 done < <(players "$current")
 
+# The player may have a newer mod launcher than the game brings: some Workshop versions of ModTheSpire come with one. Keep any launcher
+# but the stock one, and put the arm64 libraries into it, because its own are usually for Intel only.
+launcher=Contents/Resources/mts-launcher.jar
+if [ "$mode" = install ] && [ -f "$current/$launcher" ] &&
+  ! (cd "$current" && grep -F "$launcher" "$stock_hashes" | shasum -a 256 -c --quiet > /dev/null 2>&1); then
+  steam=$game/$parts/steam
+  mkdir -p "$steam/ours" "$steam/theirs"
+  unzip -q "$new/$launcher" "${tool_libraries[@]}" -d "$steam/ours"
+  cp -p "$current/$launcher" "$parts/$launcher"
+  theirs=$steam/theirs/libsteamworks4j.dylib
+  if unzip -l "$current/$launcher" libsteamworks4j.dylib > /dev/null; then
+    unzip -q "$current/$launcher" libsteamworks4j.dylib -d "$steam/theirs"
+    arch=x86_64
+    ! lipo "$theirs" -verify_arch arm64 || arch=arm64
+    missing=$(LC_ALL=C comm -23 <(native_exports $arch "$theirs") <(native_exports arm64 "$steam/ours/libsteamworks4j.dylib"))
+    if [ -z "$missing" ]; then
+      (cd "$steam/ours" && zip -q -X "$game/$parts/$launcher" "${tool_libraries[@]}")
+    elif [ $arch != arm64 ]; then
+      die "the mod launcher in $current needs another version of steamworks4j than this project builds"
+    fi
+  fi
+  rm -rf "$steam"
+  echo "The mod launcher of $current is kept, because it is not the stock one."
+fi
+
 mv "$current" "$old"
 mv "$parts" "$current"
 swapped=1

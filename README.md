@@ -29,6 +29,8 @@ Then start the game from Steam, with or without mods.
 
 `./sts install` deletes nothing: the app that was there stays in the folder as `SlayTheSpire-old-DATE.app`. `./sts restore` goes back to it, and takes your newest saves along. The old apps use little space, because macOS shares equal files, but you may delete them when you are happy with the new one.
 
+Some versions of ModTheSpire in the Workshop come with their own `mts-launcher.jar`. If yours is in the app when you install, it is kept and gets the arm64 libraries. If you copy one into the app later, run `./sts install` again.
+
 To build again later, the scripts need the original game: rename the first `SlayTheSpire-old-DATE.app` or name it in `./sts build path/to/the.app`. Do not use "Verify integrity of game files" in Steam: it puts the Intel files back.
 
 ## Limitations

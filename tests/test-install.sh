@@ -75,6 +75,34 @@ expect "architecture" x86_64 "$(arch)"
 expect "the linked app" "$before" "$(tree Other.app)"
 echo "OK: SlayTheSpire.app is a link"
 
+# other mod launchers than the stock one: made from it, with another file inside
+launcher=$res/mts-launcher.jar
+other_launcher() {  # [JAR]: with the libsteamworks4j of JAR
+  setup
+  mkdir -p "$run/other"
+  echo new > "$run/other/new.txt"
+  [ -z "${1:-}" ] || unzip -qo "$1" libsteamworks4j.dylib -d "$run/other"
+  chmod u+w "$launcher"
+  (cd "$run/other" && zip -q -X "$STS_GAME_DIR/$launcher" ./*)
+  rm -r "$run/other"
+}
+other_launcher
+works install "$app"
+expect "the file in the launcher" new "$(unzip -p "$launcher" new.txt)"
+for library in "${tool_libraries[@]}"; do
+  expect "$library in the launcher" "$(unzip -p "$app/Contents/Resources/mts-launcher.jar" "$library" | shasum)" "$(unzip -p "$launcher" "$library" | shasum)"
+done
+sleep 1
+works install "$app" # over an app that has it already
+expect "the file in the launcher after a second install" new "$(unzip -p "$launcher" new.txt)"
+other_launcher "$stock/Contents/Resources/$game_jar"
+refuses "another version of steamworks4j" install "$app"
+other_launcher "$app/Contents/Resources/$game_jar"
+before=$(shasum < "$launcher")
+works install "$app"
+expect "a launcher with its own arm64 library" "$before" "$(shasum < "$launcher")"
+echo "OK: other mod launchers are kept"
+
 setup
 refuses "to go back to" restore
 refuses "not an arm64 app" install "$stock"
