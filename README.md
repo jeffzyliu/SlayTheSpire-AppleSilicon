@@ -10,7 +10,7 @@ This project specifically works on the Steam version of the game. It is designed
 
 You need:
 
-- an Apple Silicon Mac with Xcode installed (the full Xcode, not only the command line tools),
+- an Apple Silicon Mac with Apple's Command Line Tools (`xcode-select --install`) or Xcode,
 - your own Steam copy of Slay the Spire, version 2.3.4,
 - the Steamworks SDK zip files of versions 1.39 and 1.53a, from <https://partner.steamgames.com/downloads/list> (this needs a Steam login). Put `steamworks_sdk_139.zip` and `steamworks_sdk_153a.zip` into this folder.
 

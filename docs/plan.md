@@ -18,6 +18,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 6. Checks on GitHub for what needs no Steam files (`tests/ci.sh`). They ran only on this Mac so far; the first push starts them on GitHub.
 - [x] 7a. Every change to downloaded source is a patch file in `components/NAME/patches/`. The app stayed identical, byte for byte.
 - [x] 7b. Compile steamworks4j with `clang` alone, without Premake and an Xcode project.
+- [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
 
 ## Later: only when all steps above are done
 

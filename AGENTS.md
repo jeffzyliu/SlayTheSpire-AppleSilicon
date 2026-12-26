@@ -7,7 +7,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 
 | Command | What it does | Needs |
 |---|---|---|
-| `./sts build [STOCK.app] [NEW.app]` | builds every component, assembles `SlayTheSpireArm.app`, checks it | Xcode, both SDK zips, the stock app |
+| `./sts build [STOCK.app] [NEW.app]` | builds every component, assembles `SlayTheSpireArm.app`, checks it | Apple's Command Line Tools or Xcode, both SDK zips, the stock app |
 | `./sts check [APP]` | proves that only the intended files differ from the stock app, and that they are arm64 | the stock app |
 | `./sts test [APP]` | plays scripted games without Steam and compares every game state with the Intel game | a built app |
 | `./sts bench [ROUNDS]` | measures speed, energy and memory against the Intel game | a built app, the stock app, Rosetta |

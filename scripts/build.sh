@@ -10,7 +10,8 @@ source scripts/tools.sh
 
 [ "$(uname -sm)" = "Darwin arm64" ] || die "this needs a Mac with Apple Silicon"
 [[ $root != *' '* ]] || die "the path of this project must not contain a space: $root"
-xcodebuild -version > /dev/null 2>&1 || die "this needs the full Xcode, with its licence accepted"
+{ xcode-select -p && clang --version; } > /dev/null 2>&1 ||
+  die "this needs the compiler from Apple. Run: xcode-select --install (if you have Xcode, open it once to accept its licence)"
 for zip in steamworks_sdk_139.zip steamworks_sdk_153a.zip; do
   [ -f "$zip" ] || die "missing ./$zip: download it from https://partner.steamgames.com/downloads/list"
 done

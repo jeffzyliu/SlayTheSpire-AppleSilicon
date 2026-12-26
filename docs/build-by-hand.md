@@ -11,8 +11,8 @@ folder in `components/` and in [how-it-works.md](how-it-works.md).
 
 ## 1. Prepare
 
-You need an Apple Silicon Mac with the full Xcode, and in the root of the project: `steamworks_sdk_139.zip`, `steamworks_sdk_153a.zip` and
-`SlayTheSpire-stock.app`, an unchanged copy of the Steam app, version 2.3.4.
+You need an Apple Silicon Mac with Apple's Command Line Tools (`xcode-select --install`) or Xcode, and in the root of the project:
+`steamworks_sdk_139.zip`, `steamworks_sdk_153a.zip` and `SlayTheSpire-stock.app`, an unchanged copy of the Steam app, version 2.3.4.
 
 Check these files. The first command prints OK twice, the second prints nothing:
 
@@ -310,7 +310,7 @@ This compares the whole app with the stock app, and prints one line that starts 
 ./sts check "$app"
 ```
 
-With the same version of Xcode, every file is identical to that of `./sts build`: `diff -r "$app" SlayTheSpireArm.app` prints nothing.
+With the same version of Apple's compiler and SDK, every file is identical to that of `./sts build`: `diff -r "$app" SlayTheSpireArm.app` prints nothing.
 
 Then move `work/by-hand/SlayTheSpireArm.app` out of `work`, test it with `./sts test APP`, and install it as the main README describes. Delete
 `work/by-hand` before you start over.
