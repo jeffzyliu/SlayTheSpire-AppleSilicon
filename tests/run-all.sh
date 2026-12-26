@@ -4,9 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app=${1:-SlayTheSpireArm.app}
-for game in ARM64:3 SPIRE:2; do  # SEED:COMBATS
-  seed=${game%:*}
-  tests/run-game.sh "$app" "test-$seed" "$seed" "${game#*:}"
-  tests/compare-runs.sh "tests/reference/$seed.jsonl" "work/runs/test-$seed/out/trace.jsonl"
-done
+play() {  # REFERENCE SEED COMBATS
+  tests/run-game.sh "$app" "test-$1" "$2" "$3"
+  tests/compare-runs.sh "tests/reference/$1.jsonl" "work/runs/test-$1/out/trace.jsonl"
+}
+play ARM64 ARM64 3
+play SPIRE SPIRE 2
+STS_CONTROLLERS=fake play controller ARM64 1
 tests/test-steam-tools.sh "$app"

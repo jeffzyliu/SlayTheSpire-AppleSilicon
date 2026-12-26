@@ -26,8 +26,11 @@ harness itself a mod.
 `test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Run both after a change to `lwjgl` or
 `openal`. The window of the second one is visible and takes the focus.
 
-Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, a real game controller, long runs. `STS_CONTROLLERS=1` loads the
-controller library, but the window must then have the focus.
+Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, long runs.
+
+One of the games uses a made-up controller: `controller/controller.m` is loaded into the game in front of IOKit and shows it a device. The test
+moves every button and stick, then plays a card and ends a turn with it. A real controller needs a person: `check-controller.sh` asks for one
+movement after the other and says what the game would see. `STS_CONTROLLERS=1` only loads the controller library, with the devices that are there.
 
 `bench.sh` plays the same script at a 60 fps cap (energy, processor time, memory) and without a cap (frame times), with the arm64 app, the
 stock app, and the stock app on the newer Java version of the arm64 app. The last one separates the effect of Rosetta from that of Java.

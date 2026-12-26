@@ -34,7 +34,7 @@ To build again later, the scripts need the original game: rename the first `Slay
 ## Limitations
 
 - The Steam build of the game does not use Discord, so the Discord library is not rebuilt.
-- Game controllers are supported but not tested.
+- Game controllers are tested only with a made-up one. `tests/check-controller.sh` checks a real one, step by step.
 - ModTheSpire's `--imgui` option does not work.
 - The mod uploader (a tool for mod authors) runs, but it has not been tried with the real Steam.
 - Borderless windowed mode still works terribly on Mac. [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes it.

@@ -14,7 +14,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 5a. Mod tests: ModTheSpire with BaseMod and StSLib, then the longer mod list (18 mods). Same game states as Intel.
 - [x] 5b. Test the Steam mod launcher against a stand-in for `libsteam_api`.
 - [x] 5c. `./sts install` and `./sts restore`, which carry the saves and can undo. Tested only on a made-up Steam folder.
-- [ ] 5d. Controllers: load the library in the game, then a simulated controller, on arm64 and on Intel. Prepare a guided check for a real one.
+- [x] 5d. Controllers: a simulated controller plays a turn, on arm64 as on Intel. `tests/check-controller.sh` is the guided check for a real one.
 - [ ] 6. Checks on GitHub for what needs no Steam files.
 
 ## Later: only when all steps above are done
@@ -32,5 +32,5 @@ Update this file with every step. It is the place where work stops and starts ag
 ## For the user to check at the end
 
 - Play for a few minutes with Steam: sound, sharpness of the window, mods.
-- Try a real controller.
+- Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
 - Run the installer on the real Steam folder.

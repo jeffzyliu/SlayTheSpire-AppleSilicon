@@ -2,6 +2,8 @@ import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.controllers.Controller;
+import com.badlogic.gdx.controllers.ControllerAdapter;
 import com.badlogic.gdx.controllers.Controllers;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -33,6 +35,7 @@ import com.megacrit.cardcrawl.rooms.AbstractRoom;
 import com.megacrit.cardcrawl.screens.CardRewardScreen;
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.lang.management.ManagementFactory;
@@ -41,6 +44,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +54,8 @@ import org.lwjgl.opengl.Display;
  * Plays a fixed script in the unmodified game and writes what happened, for comparison between builds.
  *
  * System properties: harness.out (output folder), harness.seed (as shown in the game), harness.floors (fights to win),
- * harness.controllers (true: load the controller library, which needs the focus),
+ * harness.controllers (true: load the controller library, with the help of tests/controller/controller.m),
+ * harness.fakeController (file for the events of the made-up controller in it: also play a turn with that controller),
  * harness.rusage (path of the rusage tool; its presence selects the benchmark mode).
  * Output: trace.jsonl (one game state per decision), *.png, images.txt (mapped libraries), result.txt.
  * The benchmark mode skips screenshots, and adds frames.csv (nanoseconds, in combat or not) and
@@ -60,7 +65,6 @@ public final class Harness implements Runnable {
     private static final float DELTA = 1.0f / 60.0f;
     private static final int SETTLE_FRAMES = 10;
     private static final int STUCK_FRAMES = 60 * 120;
-    private static final int FOCUS_WAIT_FRAMES = 240 * 10;
     private static final long WALL_LIMIT_MS = 5 * 60 * 1000;
 
     private final File out = new File(System.getProperty("harness.out"));
@@ -82,9 +86,16 @@ public final class Harness implements Runnable {
     private int settled;
     private int combatsWon;
     private int leavingFloor = -1;
-    private int focusWait;
     private final boolean testControllers = Boolean.getBoolean("harness.controllers");
-    private String controllers = "NOT TESTED" + (testControllers ? ", the window never had focus" : "");
+    private final String fakeController = System.getProperty("harness.fakeController");
+    /** What the fake controller still has to do: an event (or null), then the number of frames to wait. */
+    private final ArrayDeque<Object[]> controllerSteps = new ArrayDeque<Object[]>();
+    private int controllerWait;
+    private boolean controllersLoaded;
+    private int controllerTurns;
+    private int cursorX;
+    private int cursorY;
+    private String controllers = "not tested";
 
     private Harness() throws Exception {
         trace = new PrintWriter(new File(out, "trace.jsonl"), "UTF-8");
@@ -158,7 +169,14 @@ public final class Harness implements Runnable {
             @Override public Object invoke(Object p, Method m, Object[] a) throws Throwable {
                 Class<?> r = m.getReturnType();
                 String n = m.getName();
-                if (n.equals("setCursorPosition")) return null;
+                if (n.equals("setCursorPosition")) {
+                    cursorX = (Integer) a[0];
+                    cursorY = (Integer) a[1];
+                    return null;
+                }
+                // with a controller, the game moves the cursor and then looks what is under it
+                if (fakeController != null && n.equals("getX")) return cursorX;
+                if (fakeController != null && n.equals("getY")) return cursorY;
                 if (n.startsWith("get") && r == int.class) return 0;
                 if (n.startsWith("is") && r == boolean.class) return false;
                 if (n.equals("justTouched")) return false;
@@ -168,7 +186,6 @@ public final class Harness implements Runnable {
         // The game looks for controllers at whatever moment its window first has focus, and a connected one would
         // change the input mode. Keep it from doing so; loadControllers does it at a fixed point.
         field(CInputHelper.class, "initializedController").setBoolean(null, true);
-        if (testControllers) com.apple.eawt.Application.getApplication().requestForeground(true);
         seedGlobals();
     }
 
@@ -196,6 +213,10 @@ public final class Harness implements Runnable {
 
     private void step() throws Exception {
         if (CardCrawlGame.mode == CardCrawlGame.GameMode.SPLASH) return;
+        if (!controllerSteps.isEmpty()) {
+            stepController();
+            return;
+        }
         if (!menuSeen) {
             if (!settle(CardCrawlGame.mode == CardCrawlGame.GameMode.CHAR_SELECT && CardCrawlGame.mainMenuScreen != null, 120)) return;
             menuSeen = true;
@@ -239,14 +260,73 @@ public final class Harness implements Runnable {
         return true;
     }
 
-    /** OIS aborts the process if no window has focus, so wait for it for a while. True when done or given up. */
-    private boolean loadControllers() {
-        if (Display.isActive()) {
+    /** True when done. */
+    private boolean loadControllers() throws Exception {
+        if (!controllersLoaded) {
+            controllersLoaded = true;
+            if (!Display.isActive()) throw new IllegalStateException("no focus; the controller library would abort the program");
             controllers = Controllers.getControllers().size + " found";
-            return true;
+            if (fakeController == null) return true;
+            testFakeController();
+            return false;
         }
+        field(CInputHelper.class, "initializedController").setBoolean(null, false);
+        CInputHelper.initializeIfAble();
+        record("controller", "\"model\":" + quote(String.valueOf(CInputHelper.model)));
+        return true;
+    }
+
+    /** Moves everything on the fake controller, and records what arrives in Java. The game does not listen yet. */
+    private void testFakeController() {
+        Controller c = Controllers.getControllers().first();
+        record("controller", "\"name\":" + quote(c.getName()));
+        c.addListener(new ControllerAdapter() {
+            @Override public boolean buttonDown(Controller c, int button) {
+                record("controller", "\"down\":" + button);
+                return false;
+            }
+            @Override public boolean buttonUp(Controller c, int button) {
+                record("controller", "\"up\":" + button);
+                return false;
+            }
+            @Override public boolean axisMoved(Controller c, int axis, float value) {
+                record("controller", "\"axis\":" + axis + ",\"value\":" + value);
+                return false;
+            }
+        });
+        for (int i = 0; i < 12; i++) press(i, 2);
+        int[][] positions = {{0, 1, 127, 255, 128}, {0, 1, 32767, 65535, 32768}, {-32768, -1, 1, 32767, 0}, {-127, -1, 1, 127, 0}};
+        for (int i = 0; i < positions.length; i++) for (int p : positions[i]) controllerStep("a " + i + " " + p, 2);
+    }
+
+    /** The first turn of the game with the controller: a card with the stick and A, then the end of the turn with Y. */
+    private void playTurnWithController() {
+        controllerStep("a 1 65535", 10);
+        controllerStep("a 1 32768", 20);
+        press(0, 30); // choose the card; the stick is then on the target
+        press(0, 90);
+    }
+
+    private void press(int button, int frames) {
+        controllerStep("b " + button + " 1", 2);
+        controllerStep("b " + button + " 0", frames);
+    }
+
+    private void controllerStep(String event, int frames) {
+        controllerSteps.add(new Object[] {event, frames});
+    }
+
+    private void stepController() throws Exception {
         lastAction = frame;
-        return ++focusWait > FOCUS_WAIT_FRAMES;
+        if (controllerWait > 0) {
+            if (--controllerWait == 0) controllerSteps.remove();
+            return;
+        }
+        Object[] step = controllerSteps.peek();
+        controllerWait = (Integer) step[1];
+        try (FileWriter w = new FileWriter(fakeController, true)) {
+            w.write(step[0] + "\n");
+        }
     }
 
     /** What CharacterSelectScreen does when the player confirms, with a chosen seed. */
@@ -316,6 +396,23 @@ public final class Harness implements Runnable {
 
     private void onTurn() throws Exception {
         state("turn");
+        if (fakeController != null && controllerTurns < 3) {
+            controllerTurns++;
+            int played = AbstractDungeon.actionManager.cardsPlayedThisTurn.size();
+            if (controllerTurns == 1) {
+                playTurnWithController();
+                return;
+            }
+            if (controllerTurns == 2) {
+                screenshot("controller");
+                if (played != 1) fail("the controller played " + played + " cards, not 1");
+                press(3, 10);
+                return;
+            }
+            if (GameActionManager.turn != 2) fail("the controller did not end the turn");
+            else controllers += ", played a turn";
+        }
+        if (finished) return;
         if (!combatShot) {
             combatShot = true;
             screenshot("combat");

@@ -2,12 +2,13 @@
 # Play the harness script in a throwaway copy of an app, without Steam or network, on a fixed fresh profile.
 # Usage: tests/run-game.sh APP LABEL [SEED] [COMBATS]
 # Environment: STS_JRE (run on this JRE, not the one of the app),
-#   STS_CONTROLLERS=1 (also load the controller library; takes the focus, all other runs give it back),
+#   STS_CONTROLLERS=1 (also load the controller library),
+#   STS_CONTROLLERS=fake (the same with a made-up controller, which also plays a turn),
 #   STS_SOUND=1 (write the sound to out/sound.wav, at full volume; nothing is audible),
 #   STS_MODS=DIR (start with DIR/ModTheSpire.jar and all mods of DIR/mods),
 #   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
-[ $# -ge 2 ] || { sed -n '2,9p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
@@ -33,14 +34,13 @@ echo '{"Master Volume":"0.0","Ambience On":"true","Mute in Bg":"false"}' > "$p/S
 echo '{"Upload Data":"false","Fast Mode":"true"}' > "$p/STSGameplaySettings"
 echo '{"NEOW_SKIP":"false","NEOW_INTRO":"true","NO_FTUE":"true","COMBAT_TIP":"true","BLOCK TIP":"true","POWER_TIP":"true","M_POWER_TIP":"true","ENERGY_USE_TIP":"true","SHUFFLE_TIP":"true","POTION_TIP":"true","CARD_REWARD_TIP":"true","INTENT_TIP":"true","RELIC_TIP":"true"}' > "$p/STSTips"
 
-# -XDignore.symbol.file: lets javac see com.apple.eawt
 sources=(tests/harness/Harness.java) class_path=desktop-1.0.jar
 if [ -n "${STS_MODS:-}" ]; then
   cp -c "$STS_MODS/ModTheSpire.jar" "$run/game/"
   cp -Rc "$STS_MODS/mods" "$run/game/mods"
   sources+=(tests/harness/HarnessMod.java) class_path+=:ModTheSpire.jar
 fi
-(cd "$run/game" && "$JAVA_HOME/bin/javac" -nowarn -XDignore.symbol.file -cp "$class_path" -d "$run/classes" "${sources[@]/#/$root/}")
+(cd "$run/game" && "$JAVA_HOME/bin/javac" -nowarn -cp "$class_path" -d "$run/classes" "${sources[@]/#/$root/}")
 program=(-cp "desktop-1.0.jar:$run/classes" Harness)
 if [ -n "${STS_MODS:-}" ]; then
   echo '{"modid":"harness","name":"Harness","version":"1.0.0","author_list":[],"description":""}' > "$run/classes/ModTheSpire.json"
@@ -60,9 +60,18 @@ if [ "${STS_BENCH:-}" = 1 ]; then
   window=behind # macOS may slow down a hidden game
   options+=("-Dharness.rusage=$run/rusage")
 fi
-if [ "${STS_CONTROLLERS:-}" = 1 ]; then
-  window=''
+insert=()
+if [ -n "${STS_CONTROLLERS:-}" ]; then
+  clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework AppKit -framework IOKit \
+    -o "$run/controller.dylib" tests/controller/controller.m
+  # macOS removes this variable when sandbox-exec starts, so env sets it after that
+  insert=(env "DYLD_INSERT_LIBRARIES=$run/controller.dylib")
   options+=(-Dharness.controllers=true)
+fi
+if [ "${STS_CONTROLLERS:-}" = fake ]; then
+  touch "$run/controller"
+  insert+=("FAKE_CONTROLLER=$run/controller")
+  options+=("-Dharness.fakeController=$run/controller")
 fi
 if [ "${STS_SOUND:-}" = 1 ]; then
   sed -i '' 's/"Master Volume":"0.0"/"Master Volume":"1.0"/' "$p/STSSound"
@@ -72,15 +81,13 @@ fi
 user_home=$HOME
 rc=0
 (cd "$run/game" && exec env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
-  jre/bin/java -Xmx1G -Duser.home="$run/home" -Djava.io.tmpdir="$run/tmp" \
+  ${insert[@]+"${insert[@]}"} jre/bin/java -Xmx1G -Duser.home="$run/home" -Djava.io.tmpdir="$run/tmp" \
   -Dharness.out="$run/out" -Dharness.seed="$seed" -Dharness.floors="$floors" \
   ${options[@]+"${options[@]}"} "${program[@]}") > "$run/game.log" 2>&1 &
 game=$!
 trap 'kill "$game" 2> /dev/null || true' EXIT
-if [ -n "$window" ]; then
-  clang -fobjc-arc -Wall -Werror -framework AppKit -o "$run/background" tests/harness/background.m
-  "$run/background" "$window" "$game" &
-fi
+clang -fobjc-arc -Wall -Werror -framework AppKit -o "$run/background" tests/harness/background.m
+"$run/background" "$window" "$game" &
 wait "$game" || rc=$?
 trap - EXIT
 
@@ -92,10 +99,7 @@ if grep -nE "$errors" "$run/game.log" >&2; then echo "$label: exceptions in the 
 # every native library the game uses must have been loaded, for the architecture of the app
 arch=$(lipo -archs "$run/game/jre/bin/java")
 suffix=''; [ "$arch" = x86_64 ] && suffix=64
-controllers=libgdx-controllers-desktop$suffix
-# (only with STS_CONTROLLERS=1, and if the window had focus)
-if grep -q '^controllers NOT TESTED' "$run/out/result.txt"; then controllers=''; fi
-for lib in "libgdx$suffix" "libgdx-freetype$suffix" ${controllers:+"$controllers"} liblwjgl openal libsteamworks4j libsteam_api; do
+for lib in "libgdx$suffix" "libgdx-freetype$suffix" ${STS_CONTROLLERS:+"libgdx-controllers-desktop$suffix"} liblwjgl openal libsteamworks4j libsteam_api; do
   f=$(grep "^$run/tmp/.*/$lib\.dylib$" "$run/out/images.txt" | head -1 || true)
   [ -n "$f" ] || { echo "$label: $lib.dylib was not loaded" >&2; exit 1; }
   lipo "$f" -verify_arch "$arch" || { echo "$label: $f is not $arch" >&2; exit 1; }
