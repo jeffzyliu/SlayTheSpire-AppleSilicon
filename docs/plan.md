@@ -40,7 +40,10 @@ mod stays in its own repository for players of the Intel app; improve it only af
 
 ## Later: only when all steps above are done
 
-- [ ] Then look for possible optimisations. Measure first, and change one thing at a time.
+- [ ] Then look for possible optimisations. Measure first, and change one thing at a time. A first profile at 60 fps, of one short run, gave two
+  candidates. LWJGL updates the OpenGL context in every frame, and our patch 02 makes the game wait for the main thread each time: 20% of the
+  samples in native code. It may be enough to do that only after the window changed. And the game decodes its music in Java: about 40% of
+  the few samples in Java code.
 
 ## Agreed limits for steps 4 to 6
 
