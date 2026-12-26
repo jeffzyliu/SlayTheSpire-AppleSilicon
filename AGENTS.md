@@ -21,6 +21,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 - `scripts/`: `lib.sh` (shared functions, the list of replaced files), `tools.sh` (pinned build tools), `build.sh`, `check.sh`.
 - `tests/`: the game harness, the Intel reference, the benchmark. See `tests/README.md`.
 - `docs/how-it-works.md`: how the app is put together, why each part is replaced, what stays Intel.
+- `docs/build-by-hand.md`: the same build as commands to type. It follows the scripts.
 - `work/`: everything that the scripts download or make. It is safe to delete, and git ignores it.
 
 The user provides these files in the root. Git ignores them. Nobody may publish them.
@@ -36,4 +37,5 @@ The user provides these files in the root. Git ignores them. Nobody may publish 
 4. Pin every download to a version and a checksum. Do not change upstream code by hand: put a patch or a checked edit in `build.sh`.
 5. A failed command stops the build. Do not ignore an exit status.
 6. After a change to a component, run `./sts build` and `./sts test`. Say what was not tested.
-7. State a fact in one place only, next to the code it explains. Write plain, short sentences.
+7. After a change to `scripts/` or `components/`, make the same change in `docs/build-by-hand.md`, and run `tests/check-manual.sh --run`. It runs the commands of that document.
+8. State a fact in one place only, next to the code it explains. That document is the exception. Write plain, short sentences.

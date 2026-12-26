@@ -36,6 +36,8 @@ To play, open the game's folder in Steam (Manage > Browse local files), rename `
 
 ## How it works
 
+To build it without the scripts, follow [docs/build-by-hand.md](docs/build-by-hand.md).
+
 See [docs/how-it-works.md](docs/how-it-works.md), the README in each folder of [components](components), and [tests/README.md](tests/README.md).
 
 ## Development history
