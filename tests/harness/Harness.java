@@ -91,9 +91,13 @@ public final class Harness implements Runnable {
     }
 
     public static void main(String[] args) throws Exception {
-        final Harness harness = new Harness();
-        startWatchdog(harness);
         DesktopLauncher.main(args);
+        attach();
+    }
+
+    static void attach() throws Exception {
+        Harness harness = new Harness();
+        startWatchdog(harness);
         // LwjglApplication sets Gdx.app in its constructor and runs posted work after create(), before the first frame.
         Gdx.app.postRunnable(harness);
     }

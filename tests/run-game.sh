@@ -4,9 +4,10 @@
 # Environment: STS_JRE (run on this JRE, not the one of the app),
 #   STS_CONTROLLERS=1 (also load the controller library; takes the focus, all other runs give it back),
 #   STS_SOUND=1 (write the sound to out/sound.wav, at full volume; nothing is audible),
+#   STS_MODS=DIR (start with DIR/ModTheSpire.jar and all mods of DIR/mods),
 #   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
-[ $# -ge 2 ] || { sed -n '2,8p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,9p' "$0" >&2; exit 2; }
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
@@ -33,7 +34,24 @@ echo '{"Upload Data":"false","Fast Mode":"true"}' > "$p/STSGameplaySettings"
 echo '{"NEOW_SKIP":"false","NEOW_INTRO":"true","NO_FTUE":"true","COMBAT_TIP":"true","BLOCK TIP":"true","POWER_TIP":"true","M_POWER_TIP":"true","ENERGY_USE_TIP":"true","SHUFFLE_TIP":"true","POTION_TIP":"true","CARD_REWARD_TIP":"true","INTENT_TIP":"true","RELIC_TIP":"true"}' > "$p/STSTips"
 
 # -XDignore.symbol.file: lets javac see com.apple.eawt
-"$JAVA_HOME/bin/javac" -nowarn -XDignore.symbol.file -cp "$run/game/desktop-1.0.jar" -d "$run/classes" tests/harness/Harness.java
+sources=(tests/harness/Harness.java) class_path=desktop-1.0.jar
+if [ -n "${STS_MODS:-}" ]; then
+  cp -c "$STS_MODS/ModTheSpire.jar" "$run/game/"
+  cp -Rc "$STS_MODS/mods" "$run/game/mods"
+  sources+=(tests/harness/HarnessMod.java) class_path+=:ModTheSpire.jar
+fi
+(cd "$run/game" && "$JAVA_HOME/bin/javac" -nowarn -XDignore.symbol.file -cp "$class_path" -d "$run/classes" "${sources[@]/#/$root/}")
+program=(-cp "desktop-1.0.jar:$run/classes" Harness)
+if [ -n "${STS_MODS:-}" ]; then
+  echo '{"modid":"harness","name":"Harness","version":"1.0.0","author_list":[],"description":""}' > "$run/classes/ModTheSpire.json"
+  jar cf "$run/game/mods/harness.jar" -C "$run/classes" .
+  ids=()
+  for mod in "$run"/game/mods/*.jar; do
+    unzip -p "$mod" ModTheSpire.json > "$run/mod.json"
+    ids+=("$(plutil -extract modid raw -o - "$run/mod.json")")
+  done
+  program=(-jar ModTheSpire.jar --skip-launcher --skip-intro --mods "$(IFS=,; echo "${ids[*]}")")
+fi
 
 options=()
 window=hide
@@ -56,7 +74,7 @@ rc=0
 (cd "$run/game" && exec env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
   jre/bin/java -Xmx1G -Duser.home="$run/home" -Djava.io.tmpdir="$run/tmp" \
   -Dharness.out="$run/out" -Dharness.seed="$seed" -Dharness.floors="$floors" \
-  ${options[@]+"${options[@]}"} -cp "desktop-1.0.jar:$run/classes" Harness) > "$run/game.log" 2>&1 &
+  ${options[@]+"${options[@]}"} "${program[@]}") > "$run/game.log" 2>&1 &
 game=$!
 trap 'kill "$game" 2> /dev/null || true' EXIT
 if [ -n "$window" ]; then
@@ -68,7 +86,9 @@ trap - EXIT
 
 [ -f "$run/out/result.txt" ] || { echo "$label: no result (exit $rc); see $run/game.log" >&2; exit 1; }
 sed "s/^/$label: /" "$run/out/result.txt"
-if grep -nE 'Exception|UnsatisfiedLinkError' "$run/game.log" >&2; then echo "$label: exceptions in the log" >&2; exit 1; fi
+# mods may report errors that are not ours; tests/test-mods.sh compares them with those of the Intel game
+errors='Exception|UnsatisfiedLinkError'; [ -z "${STS_MODS:-}" ] || errors=UnsatisfiedLinkError
+if grep -nE "$errors" "$run/game.log" >&2; then echo "$label: exceptions in the log" >&2; exit 1; fi
 # every native library the game uses must have been loaded, for the architecture of the app
 arch=$(lipo -archs "$run/game/jre/bin/java")
 suffix=''; [ "$arch" = x86_64 ] && suffix=64
