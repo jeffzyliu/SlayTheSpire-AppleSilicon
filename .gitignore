@@ -1,6 +1,7 @@
 # The game and the Steamworks SDK (provided by the user, not redistributable)
 /SlayTheSpire*.app/
 /backup-x64/
+/work/
 /steamworks_sdk_*.zip
 /steamworks-sdk-*/
 
