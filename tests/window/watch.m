@@ -1,5 +1,5 @@
-// Print the level of a program's window, and whether the pointer is visible, while that program has the focus, after
-// another app took the focus, and after that app has ended.
+// Print the level of a program's window, and whether the pointer is visible, while the program has the focus and while other.m
+// takes it in different ways.
 // Usage: watch PID OTHER.app
 #import <AppKit/AppKit.h>
 
@@ -43,12 +43,28 @@ static void report(const char *when, pid_t pid) {
         CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)w[(id)kCGWindowBounds], &r);
         if ([w[(id)kCGWindowOwnerPID] intValue] != pid || r.size.height < 100) continue;
         CGPoint mouse = CGEventGetLocation((CGEventRef)CFAutorelease(CGEventCreate(NULL)));
-        if (getenv("WATCH_DEBUG")) printf("window %s, mouse %s\n", NSStringFromRect(r).UTF8String, NSStringFromPoint(mouse).UTF8String);
         printf("%s: level %d, pointer %s\n", when, [w[(id)kCGWindowLayer] intValue],
                CGRectContainsPoint(r, mouse) ? pointer() : "elsewhere");
         return;
     }
     printf("%s: no window\n", when);
+}
+
+static BOOL is_under_pointer(pid_t pid) {
+    NSInteger number = [NSWindow windowNumberAtPoint:NSEvent.mouseLocation belowWindowWithWindowNumber:0];
+    NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow, (CGWindowID)number));
+    return [[windows.firstObject objectForKey:(id)kCGWindowOwnerPID] intValue] == pid;
+}
+
+static BOOL open_other(NSString *app, pid_t pid) {
+    NSWorkspaceOpenConfiguration *open = [NSWorkspaceOpenConfiguration configuration];
+    open.activates = YES;
+    [NSWorkspace.sharedWorkspace openApplicationAtURL:[NSURL fileURLWithPath:app] configuration:open completionHandler:nil];
+    for (int i = 0; i < 50; i++) {
+        if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != pid) return YES;
+        wait_seconds(0.1);
+    }
+    return NO;
 }
 
 int main(int argc, char **argv) {
@@ -58,15 +74,30 @@ int main(int argc, char **argv) {
         [NSApplication sharedApplication];
         if (!wait_for_front(pid)) { puts("the window never got the focus"); return 1; }
         report("with the focus", pid);
-        NSWorkspaceOpenConfiguration *open = [NSWorkspaceOpenConfiguration configuration];
-        open.activates = YES;
-        NSURL *other = [NSURL fileURLWithPath:@(argv[2])];
-        [NSWorkspace.sharedWorkspace openApplicationAtURL:other configuration:open completionHandler:nil];
-        for (int i = 0; i < 50 && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == pid; i++) wait_seconds(0.1);
-        if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == pid) { puts("nothing took the focus"); return 1; }
+        NSString *other = @(argv[2]);
+        if (!open_other(other, pid)) { puts("nothing took the focus"); return 1; }
         report("without it", pid);
         if (!wait_for_front(pid)) { puts("the window did not get the focus back"); return 1; }
         report("with it again", pid);
+
+        NSTask *palette = [NSTask launchedTaskWithExecutableURL:[NSURL fileURLWithPath:[other stringByAppendingString:@"/Contents/MacOS/Other"]]
+                                                      arguments:@[@"palette"] error:nil terminationHandler:nil];
+        wait_seconds(0.5);
+        report("under a palette", pid);
+        [palette waitUntilExit];
+        report("after the palette", pid);
+
+        if (!AXIsProcessTrusted()) { puts("after a click: not tested, macOS does not allow this program to click"); return 0; }
+        CGPoint mouse = CGEventGetLocation((CGEventRef)CFAutorelease(CGEventCreate(NULL)));
+        if (!open_other(other, pid)) { puts("nothing took the focus"); return 1; }
+        wait_seconds(0.5);
+        if (!is_under_pointer(pid)) { puts("after a click: the mouse is not on the window"); return 1; }
+        for (CGEventType type = kCGEventLeftMouseDown; type <= kCGEventLeftMouseUp; type++) {
+            CGEventPost(kCGHIDEventTap, (CGEventRef)CFAutorelease(CGEventCreateMouseEvent(NULL, type, mouse, kCGMouseButtonLeft)));
+            wait_seconds(0.05);
+        }
+        if (!wait_for_front(pid)) { puts("the click did not give the window the focus"); return 1; }
+        report("after a click", pid);
     }
     return 0;
 }

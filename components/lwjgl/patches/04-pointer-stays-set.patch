@@ -1,5 +1,5 @@
-Keep the pointer that the game chose, an invisible one, when the game starts or comes back to the front under a resting mouse. LWJGL sets it
-once, when the mouse enters the window, and macOS puts the arrow back. Not needed for arm64.
+Keep the pointer that the game chose, an invisible one, when the game starts or comes back to the front. LWJGL sets it once, when the mouse
+enters the window, and macOS puts the arrow back. Not needed for arm64.
 
 --- a/src/native/macosx/context.h
 +++ b/src/native/macosx/context.h
@@ -15,12 +15,16 @@ once, when the mouse enters the window, and macOS puts the arrow back. Not neede
  	NSControlRightKeyMask =     0x2000,
 --- a/src/native/macosx/org_lwjgl_opengl_Display.m
 +++ b/src/native/macosx/org_lwjgl_opengl_Display.m
-@@ -599,6 +599,10 @@
+@@ -599,6 +599,14 @@
  	(*env)->CallVoidMethod(env, _parent->jdisplay, mouseInsideWindow_callback, JNI_FALSE);
  }
  
-+- (void)resetCursorRects {
-+	if (viewCursor != nil) [self addCursorRect:[self bounds] cursor:viewCursor];
++- (void)windowDidBecomeKey:(NSNotification *)notification {
++	// a click that gives the window the focus brings the arrow, and only after this message
++	dispatch_async(dispatch_get_main_queue(), ^{
++		NSPoint mouse = [self convertPoint:[[self window] mouseLocationOutsideOfEventStream] fromView:nil];
++		if (viewCursor != nil && NSPointInRect(mouse, [self bounds])) [viewCursor set];
++	});
 +}
 +
  - (void) drawRect:(NSRect)rect {
@@ -28,7 +32,7 @@ once, when the mouse enters the window, and macOS puts the arrow back. Not neede
  	// for the nsview to avoid white flash on fullscreen
 --- a/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
 +++ b/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
-@@ -158,13 +158,14 @@
+@@ -158,13 +158,13 @@
  	}
  }
  
@@ -48,6 +52,5 @@ once, when the mouse enters the window, and macOS puts the arrow back. Not neede
 +		[viewCursor release];
 +		viewCursor = cursor;
 +		[cursor != nil ? cursor : [NSCursor arrowCursor] set];
-+		for (NSWindow *window in [NSApp windows]) [window invalidateCursorRectsForView:[window contentView]];
 +	});
  }

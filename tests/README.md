@@ -30,8 +30,8 @@ harness itself a mod.
 `test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Run both after a change to `lwjgl` or
 `openal`. The window of the second one is visible and takes the focus.
 
-`test-borderless.sh` opens a window that fills the main display, takes the focus away and gives it back, and looks at the window level and the
-pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
+`test-borderless.sh` opens a window that fills the main display, takes the focus away in several ways and gives it back, also with a click, and
+looks at the window level and the pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
 
 `ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For it, the names
 of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.

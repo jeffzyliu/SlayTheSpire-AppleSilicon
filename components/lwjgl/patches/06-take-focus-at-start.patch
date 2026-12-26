@@ -1,0 +1,13 @@
+Take the keyboard focus when the window opens. The game needs some seconds until then, and macOS leaves the focus with Steam or the mod
+launcher: the menu bar stays over a borderless game, and the pointer visible, until a click. Not needed for arm64.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -144,6 +144,7 @@
+ 	[window_info->window makeFirstResponder:window_info->view];
+ 	[window_info->window setInitialFirstResponder:window_info->view];
+ 	[window_info->window makeKeyAndOrderFront:[NSApplication sharedApplication]];
++	if (!window_info->parented) [NSApp activateIgnoringOtherApps:YES];
+ 	
+ 	if (!window_info->fullscreen && !window_info->parented && window_info->undecorated) {
+ 		[window_info->window coverScreenWhileFocused];

@@ -21,8 +21,9 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
 - [x] 8. The user installed the app in the real Steam folder and played for a longer time, with mods: it works, and sound and sharpness are normal. `./sts install` now keeps a mod launcher that is not the stock one.
 - [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 49% less processor energy than Intel at 60 fps.
-- [x] 10. Borderless fullscreen, as three LWJGL patches: the window covers the menu bar and the Dock only while the game has the focus, the
-  pointer stays hidden, and the window opens on the main display also when the keyboard focus was on the other one. Tested with a window on
+- [x] 10. Borderless fullscreen, as four LWJGL patches: the window covers the menu bar and the Dock only while it has the keyboard focus, so
+  palettes like Spotlight open above it; the pointer stays hidden; the window opens on the main display also when the focus was on the
+  other one; and it takes the focus when it opens. Tested with a window on
   both displays, with the real game on the main one, and together with the user's mod
   (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). The user still has to judge it. Do not use
   `setPresentationOptions` for this: it hides the menu bar on all displays.

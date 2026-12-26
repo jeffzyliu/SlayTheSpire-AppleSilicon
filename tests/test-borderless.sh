@@ -38,8 +38,16 @@ look() {  # full|small: print what watch sees
 expect() {  # full|small LEVEL
   local seen
   seen=$(look "$1") || die "$1 window: $seen"
-  diff <(printf 'with the focus: level %s, pointer invisible\nwithout it: level 0\nwith it again: level %s, pointer invisible\n' "$2" "$2") \
-    <(sed '/^without it/s/, pointer.*//' <<< "$seen") >&2 || die "$1 window: < expected, > seen"
+  # without the focus the pointer may be visible or not
+  diff - <(sed -E '/^(without it|under a palette)/s/, pointer.*//; /^after a click: not tested/d' <<< "$seen") >&2 << END || die "$1 window: < expected, > seen"
+with the focus: level $2, pointer invisible
+without it: level 0
+with it again: level $2, pointer invisible
+under a palette: level 0
+after the palette: level $2, pointer invisible
+$(! grep -q '^after a click: level' <<< "$seen" || echo "after a click: level $2, pointer invisible")
+END
+  grep '^after a click: not tested' <<< "$seen" || true
 }
 expect full 26
 expect small 0
