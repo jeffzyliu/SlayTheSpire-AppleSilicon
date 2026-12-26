@@ -12,6 +12,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 | `./sts test [APP]` | plays scripted games without Steam and compares every game state with the Intel game | a built app |
 | `./sts bench [ROUNDS]` | measures speed, energy and memory against the Intel game | a built app, the stock app, Rosetta |
 | `./sts backup-saves` | copies the saves out of the apps in the Steam folder | |
+| `./sts install [APP]`, `./sts restore` | puts an app into the Steam folder with the player's data, and goes back. Only the user runs these | a built app |
 
 `components/NAME/build.sh` builds one component. A failed component leaves its log in `work/logs/NAME.log`.
 

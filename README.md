@@ -20,17 +20,23 @@ Then run:
 ./sts backup-saves   # the game keeps your saves inside its app
 ./sts build          # makes SlayTheSpireArm.app here, from the game in your Steam folder
 ./sts test           # optional: plays two short scripted games and compares them with the Intel version
+./sts install        # puts the new app into your Steam folder, with your saves, settings and mods
 ```
 
 The build only reads your Steam copy. If it is not the original any more, put an unchanged copy here as `SlayTheSpire-stock.app`, or name it: `./sts build path/to/the.app`.
 
-To play, open the game's folder in Steam (Manage > Browse local files), rename `SlayTheSpire.app` to `SlayTheSpire-x64.app`, and move `SlayTheSpireArm.app` there as `SlayTheSpire.app`. Steam then starts it, with or without mods. The new app contains the saves that the old one had when you built it. If you play the old one after that, its newer saves stay in the old one.
+Then start the game from Steam, with or without mods.
+
+`./sts install` deletes nothing: the app that was there stays in the folder as `SlayTheSpire-old-DATE.app`. `./sts restore` goes back to it, and takes your newest saves along. The old apps use little space, because macOS shares equal files, but you may delete them when you are happy with the new one.
+
+To build again later, the scripts need the original game: rename the first `SlayTheSpire-old-DATE.app` or name it in `./sts build path/to/the.app`. Do not use "Verify integrity of game files" in Steam: it puts the Intel files back.
 
 ## Limitations
 
 - The Steam build of the game does not use Discord, so the Discord library is not rebuilt.
 - Game controllers are supported but not tested.
-- The mod uploader (a tool for mod authors) and ModTheSpire's `--imgui` option do not work.
+- ModTheSpire's `--imgui` option does not work.
+- The mod uploader (a tool for mod authors) runs, but it has not been tried with the real Steam.
 - Borderless windowed mode still works terribly on Mac. [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes it.
 
 ## How it works

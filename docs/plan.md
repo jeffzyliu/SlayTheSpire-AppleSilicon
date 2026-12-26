@@ -9,10 +9,11 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 3. Repeatable, strict builds, and instructions for building by hand.
 - [x] Benchmark arm64 against Intel (`./sts bench 4`). Results: [benchmark.md](benchmark.md).
 - [x] 4. Compile the last prebuilt libraries: LWJGL 2.9.2 and OpenAL Soft.
-- [ ] 4b. Optional: the libraries of the mod uploader (it has the steamworks4j version of the mod launcher), then Discord.
-- [ ] 5a. Mod tests: ModTheSpire with BaseMod and StSLib, then the longer mod list. Compare with Intel.
-- [ ] 5b. Test the Steam mod launcher against a stand-in for `libsteam_api`.
-- [ ] 5c. `./sts install` and `./sts restore`, which carry the saves and can undo. Test only on a made-up Steam folder.
+- [x] 4b. Optional: the libraries of the mod uploader.
+- [ ] 4c. Optional: Discord.
+- [x] 5a. Mod tests: ModTheSpire with BaseMod and StSLib, then the longer mod list (18 mods). Same game states as Intel.
+- [x] 5b. Test the Steam mod launcher against a stand-in for `libsteam_api`.
+- [x] 5c. `./sts install` and `./sts restore`, which carry the saves and can undo. Tested only on a made-up Steam folder.
 - [ ] 5d. Controllers: load the library in the game, then a simulated controller, on arm64 and on Intel. Prepare a guided check for a real one.
 - [ ] 6. Checks on GitHub for what needs no Steam files.
 
@@ -24,7 +25,7 @@ Update this file with every step. It is the place where work stops and starts ag
 ## Agreed limits for steps 4 to 6
 
 - They run without a review between steps. Commit each step on `verification-harness`. Do not push, publish or open a pull request.
-- Each commit passes the build, `./sts test` and `tests/check-manual.sh`.
+- Each commit passes the build, `./sts test` and `tests/check-manual.sh --run`.
 - What cannot be proven stays out, and is reported. A new library that fails a test does not replace the current one.
 - Do not change the Steam folder, saves or mod settings. Copy mods from there, only reading. Install nothing outside this project.
 
