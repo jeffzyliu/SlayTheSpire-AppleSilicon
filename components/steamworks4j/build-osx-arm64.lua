@@ -13,7 +13,8 @@ solution "steamworks4j-arm64"
 
 	defines { "NDEBUG", "MACOSX" }
 	optimize "On"
-	linkoptions { "-framework CoreFoundation", "--target=aarch64-apple-macos11.0" }
+	-- -S: no debug information, which holds local paths
+	linkoptions { "-Wl,-S", "-framework CoreFoundation", "--target=aarch64-apple-macos11.0" }
 	architecture "aarch64"
 
 	project "steamworks4j-arm64"

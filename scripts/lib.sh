@@ -20,9 +20,10 @@ stock=${STOCK_APP:-$root/SlayTheSpire-stock.app}
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-# fetch URL SHA [NAME]: download once, check the SHA-256 or SHA-512 every time, print the path
+# fetch URL SHA [NAME]: download once, check the SHA-256 or SHA-512 every time, and set $fetched to the path. It does not
+# print the path, because bash goes on after a failure inside "$(fetch …)" when that is an argument.
 fetch() {
-  local file=$root/work/downloads/${3:-$(basename "$1")} algorithm=256
+  local file=$root/work/downloads/${3:-${1##*/}} algorithm=256
   [ ${#2} = 64 ] || algorithm=512
   if [ ! -f "$file" ]; then
     mkdir -p "$(dirname "$file")"
@@ -30,8 +31,11 @@ fetch() {
     mv "$file.part" "$file"
   fi
   echo "$2  $file" | shasum -a "$algorithm" -c - > /dev/null 2>&1 || die "wrong checksum: $file (from $1)"
-  echo "$file"
+  fetched=$file
 }
+
+# provided FILE SHA256: check a file that the user must provide
+provided() { echo "$2  $1" | shasum -a 256 -c - > /dev/null 2>&1 || die "./$1 is not the expected file (wrong checksum)"; }
 
 # unpack ARCHIVE DIR: into a new DIR, without the top folder if the archive has only one
 unpack() {
@@ -57,12 +61,16 @@ replace_once() {
 # native_exports ARCH FILE: the functions that Java (or LWJGL, for OpenAL) looks up by name
 native_exports() { nm -arch "$1" -gU "$2" | awk '{print $3}' | { grep -E '^_(Java_|JNI_|al)' || true; } | LC_ALL=C sort -u; }
 
+# without_local_paths FILE: a path of this Mac in a file means that the same build gives another file elsewhere
+without_local_paths() { ! LC_ALL=C grep -qaF "$root" "$1" || die "$1 contains the path $root"; }
+
 # deliver FILE JAR ENTRY [ORIGINAL]: check a library and hand it to the app as ENTRY of JAR. It must be arm64 and export
 # what the x86_64 library in the stock app exports; ORIGINAL names that library if it is not ENTRY.
 deliver() {
   local original=$root/work/original.bin missing
   unzip -p "$stock/Contents/Resources/$2" "${4:-$3}" > "$original" || die "no ${4:-$3} in $2 of $stock"
   lipo "$1" -verify_arch arm64 || die "$1 is not arm64"
+  without_local_paths "$1"
   missing=$(LC_ALL=C comm -23 <(native_exports x86_64 "$original") <(native_exports arm64 "$1"))
   [ -z "$missing" ] || die "$1 lacks functions of the original: $missing"
   echo "$2/$3: arm64, $(native_exports x86_64 "$original" | wc -l | tr -d ' ') functions of the original present"

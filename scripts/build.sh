@@ -9,6 +9,7 @@ source "$(dirname "$0")/lib.sh"
 source scripts/tools.sh
 
 [ "$(uname -sm)" = "Darwin arm64" ] || die "this needs a Mac with Apple Silicon"
+[[ $root != *' '* ]] || die "the path of this project must not contain a space: $root"
 xcodebuild -version > /dev/null 2>&1 || die "this needs the full Xcode, with its licence accepted"
 for zip in steamworks_sdk_139.zip steamworks_sdk_153a.zip; do
   [ -f "$zip" ] || die "missing ./$zip: download it from https://partner.steamgames.com/downloads/list"
@@ -34,6 +35,9 @@ cp -Rc "$stock" "$app"
 rm -rf "$app/Contents/Resources/jre"
 cp -Rc "$out/Contents/" "$app/Contents"
 need_java
+# a jar stores the local time of each file: fix both, so that the same build gives the same jar
+export TZ=UTC
+find "$out/jars" -type f -exec touch -t 202212180000 {} +
 for jar in "$out"/jars/*; do
   entries=()
   while IFS= read -r entry; do entries+=(-C "$jar" "$entry"); done < <(cd "$jar" && find . -type f | sed 's|^\./||' | sort)

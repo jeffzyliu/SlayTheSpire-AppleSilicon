@@ -6,6 +6,7 @@ folder in `components/` and in [how-it-works.md](how-it-works.md).
 
 - Run all commands from the root of the project, in one `bash` session (type `bash` first if you use another shell).
 - If a command fails, or a check prints something else than described, stop.
+- The path of the project must not contain a space.
 - Everything is made in `work/by-hand`. Your stock app is only read.
 
 ## 1. Prepare
@@ -13,9 +14,13 @@ folder in `components/` and in [how-it-works.md](how-it-works.md).
 You need an Apple Silicon Mac with the full Xcode, and in the root of the project: `steamworks_sdk_139.zip`, `steamworks_sdk_153a.zip` and
 `SlayTheSpire-stock.app`, an unchanged copy of the Steam app, version 2.3.4.
 
-Check the stock app. This prints nothing:
+Check these files. The first command prints OK twice, the second prints nothing:
 
 ```bash
+shasum -a 256 -c - <<END
+54b92e642f676fe83cc50dd5ecb05da614d96929784c18613921f94b2909cd68  steamworks_sdk_153a.zip
+91160f29cd3b0b7a47d7bb1633d5e2cdacf26f06d65df3dcd34768490e63ed68  steamworks_sdk_139.zip
+END
 (cd SlayTheSpire-stock.app && shasum -a 256 -c --quiet ../tests/reference/stock-2.3.4.sha256)
 ```
 
@@ -58,6 +63,7 @@ for tool in zulu ant maven; do unzip -q "$hand/downloads/$tool.zip" -d "$hand/to
 tar -xf "$hand/downloads/premake.tar.gz" -C "$hand/tools"
 export JAVA_HOME=$hand/tools/zulu8.96.0.205-ca-jdk8.0.504-macosx_aarch64/Contents/Home
 export PATH=$hand/tools/autotools/bin:$hand/tools:$hand/tools/apache-ant-1.10.18/bin:$hand/tools/apache-maven-3.9.16/bin:$JAVA_HOME/bin:$PATH
+maven() { mvn -B -q -C -Dmaven.repo.local="$hand/tools/maven-repository" "$@"; } # leaves your own ~/.m2 alone
 ```
 
 Check: `command -v java jar ant mvn premake5` prints five paths inside `work/by-hand/tools`. The `jar` of a newer Java damages the game jar.
@@ -91,8 +97,10 @@ unzip -q "$hand/downloads/libgdx.zip" -d "$hand/src"
 patch -d "$hand/src/libgdx-1.9.5" -p1 < components/libgdx/freetype-byte.patch
 for module in gdx extensions/gdx-freetype extensions/gdx-controllers/gdx-controllers-desktop; do
   jni=$hand/src/libgdx-1.9.5/$module/jni
-  # the build file for x86_64 Macs, turned into one for arm64
+  name=lib$(basename $module)
+  # the build file for x86_64 Macs, turned into one for arm64 that leaves local paths out of the library
   sed -e 's/64\.dylib/.dylib/g' -e 's/-arch x86_64/-arch arm64/g' -e 's/-mmacosx-version-min=10\.5/-mmacosx-version-min=11.0/g' \
+    -e "s|value=\"-c |&'-ffile-prefix-map=\${basedir}/=' |" -e "s|value=\"-shared |&-Wl,-reproducible,-install_name,@rpath/$name.dylib |" \
     "$jni/build-macosx64.xml" > "$jni/build-macosx-arm64.xml"
   (cd "$jni" && ant -f build-macosx-arm64.xml)
   cp "$jni"/../libs/macosx64/*.dylib "$hand/game/"
@@ -132,8 +140,8 @@ sw=$hand/src/steamworks4j-1.9.0
 mkdir -p "$sw/sdk"
 cp -R "$hand/src/sdk-153a/sdk/public" "$hand/src/sdk-153a/sdk/redistributable_bin" "$sw/sdk/"
 # compile the Java part, which then writes the C++ part
-(cd "$sw" && mvn -B -q compile &&
-  mvn -B -q -pl jnigen exec:java -Dexec.mainClass=com.codedisaster.steamworks.jnigen.JNICodeGenerator)
+(cd "$sw" && maven compile &&
+  maven -pl jnigen org.codehaus.mojo:exec-maven-plugin:3.8.0:java -Dexec.mainClass=com.codedisaster.steamworks.jnigen.JNICodeGenerator)
 cp components/steamworks4j/build-osx-arm64.lua "$sw/build-natives/"
 (cd "$sw/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
   xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
@@ -157,7 +165,8 @@ mkdir -p "$sw/sdk/redistributable_bin/osx"
 cp -R "$hand/src/sdk-139/sdk/public" "$sw/sdk/"
 cp "$steam_api" "$sw/sdk/redistributable_bin/osx/"
 # this version's generator only works from inside java-wrapper
-(cd "$sw" && mvn -B -q compile && mvn -B -q -pl jnigen dependency:build-classpath -Dmdep.outputFile="$sw/jnigen.cp")
+(cd "$sw" && maven compile &&
+  maven -pl jnigen org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile="$sw/jnigen.cp")
 (cd "$sw/java-wrapper" && java -cp "$(cat "$sw/jnigen.cp"):$sw/jnigen/target/classes" com.codedisaster.steamworks.jnigen.JNICodeGenerator)
 # pointers are cast to a 32-bit type; make that 64-bit
 LC_ALL=C sed -i '' 's/(intp)/(jlong)(intptr_t)/g' "$sw"/java-wrapper/src/main/native/*.cpp
@@ -216,7 +225,8 @@ Check: it says 72 functions.
 
 ## 9. Put the app together
 
-A copy of the stock app gets the new launcher, the new Java runtime, eight libraries in the game jar and two in the jar of the mod launcher:
+A copy of the stock app gets the new launcher, the new Java runtime, eight libraries in the game jar and two in the jar of the mod launcher. A jar
+stores the time of each file; with a fixed time, the same build always gives the same jar.
 
 ```bash
 app=$hand/SlayTheSpireArm.app
@@ -224,6 +234,8 @@ cp -R SlayTheSpire-stock.app "$app"
 clang -Wall -Werror -O2 -arch arm64 -mmacosx-version-min=11.0 components/launcher/launcher.c -o "$app/Contents/MacOS/SlayTheSpire"
 rm -r "$app/Contents/Resources/jre"
 cp -R "$JAVA_HOME/jre" "$app/Contents/Resources/jre"
+export TZ=UTC
+find "$hand/game" "$hand/mts" -type f -exec touch -t 202212180000 {} +
 jar uf "$app/Contents/Resources/desktop-1.0.jar" \
   -C "$hand/game" libgdx.dylib -C "$hand/game" libgdx-freetype.dylib -C "$hand/game" libgdx-controllers-desktop.dylib \
   -C "$hand/game" liblwjgl.dylib -C "$hand/game" openal.dylib -C "$hand/game" libsteamworks4j.dylib \
@@ -238,6 +250,8 @@ This compares the whole app with the stock app, and prints one line that starts 
 ```bash
 ./sts check "$app"
 ```
+
+With the same version of Xcode, every file is identical to that of `./sts build`: `diff -r "$app" SlayTheSpireArm.app` prints nothing.
 
 Then move `work/by-hand/SlayTheSpireArm.app` out of `work`, test it with `./sts test APP`, and install it as the main README describes. Delete
 `work/by-hand` before you start over.

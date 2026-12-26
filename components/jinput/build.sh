@@ -5,8 +5,9 @@ source "$(dirname "$0")/../../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
 source scripts/tools.sh
 need_java
-unpack "$(fetch https://repo1.maven.org/maven2/net/java/jinput/jinput/2.0.5/jinput-2.0.5-sources.jar \
-  4683e1a256f1512224157dd55c1422127c3a07985842a47e203361df8bdc1e2d)" "$src/jinput"
+fetch https://repo1.maven.org/maven2/net/java/jinput/jinput/2.0.5/jinput-2.0.5-sources.jar \
+  4683e1a256f1512224157dd55c1422127c3a07985842a47e203361df8bdc1e2d
+unpack "$fetched" "$src/jinput"
 mac=$src/jinput/plugins/OSX/src/native
 common=$src/jinput/plugins/common/src/native
 # macosxutil.c uses AbsoluteToNanoseconds, deprecated since macOS 10.8

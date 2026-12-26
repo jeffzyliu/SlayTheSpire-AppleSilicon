@@ -8,9 +8,12 @@ need_java
 need_ant
 need_autotools
 url=https://github.com/java-native-access/jna/archive/refs/tags
-unpack "$(fetch $url/4.5.1.zip 77ccf60a7baf28065eb323ec1ad9341a3bf19afc09740d9c6dfbf607a9a2b43a jna-4.5.1.zip)" "$src/jna"
-unpack "$(fetch $url/5.8.0.zip edc464931ca8d8b775f4d89ff2859c7884ededd60c527425aecd11e5ed0098f1 jna-5.8.0.zip)" "$src/jna-5.8.0"
-unpack "$(fetch $url/5.14.0.zip 337711728335f1e0be0dcdb7df40ce89c1ecc3bf889eb228036f816502bd8b97 jna-5.14.0.zip)" "$src/jna-5.14.0"
+fetch $url/4.5.1.zip 77ccf60a7baf28065eb323ec1ad9341a3bf19afc09740d9c6dfbf607a9a2b43a jna-4.5.1.zip
+unpack "$fetched" "$src/jna"
+fetch $url/5.8.0.zip edc464931ca8d8b775f4d89ff2859c7884ededd60c527425aecd11e5ed0098f1 jna-5.8.0.zip
+unpack "$fetched" "$src/jna-5.8.0"
+fetch $url/5.14.0.zip 337711728335f1e0be0dcdb7df40ce89c1ecc3bf889eb228036f816502bd8b97 jna-5.14.0.zip
+unpack "$fetched" "$src/jna-5.14.0"
 native=$src/jna/native
 rm -rf "$native/libffi"
 mv "$src/jna-5.14.0/native/libffi" "$native/libffi"

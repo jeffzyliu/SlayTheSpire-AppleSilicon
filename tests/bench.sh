@@ -14,7 +14,8 @@ source "$(dirname "$0")/../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
 source scripts/tools.sh
 name=zulu8.96.0.205-ca-jdk8.0.504-macosx_x64
-install_tool "$(fetch https://cdn.azul.com/zulu/bin/$name.zip 51aae091dcfa4cb95edbac351bd79c3719032ab5638b80dae4a5d1a1a4c12d94)" $name
+fetch https://cdn.azul.com/zulu/bin/$name.zip 51aae091dcfa4cb95edbac351bd79c3719032ab5638b80dae4a5d1a1a4c12d94
+install_tool "$fetched" $name
 
 # quiet: at least 75% of the processor was idle in the last 5 seconds
 quiet() {
