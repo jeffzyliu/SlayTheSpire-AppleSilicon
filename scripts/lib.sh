@@ -1,0 +1,71 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # the variables are for the scripts that source this file
+# Shared by the scripts of this repo. Source it from bash; it changes to the root of the repo.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+root=$(pwd -P)
+src=$root/work/src     # unpacked sources, new for every build
+tools=$root/work/tools # build tools, kept between builds
+out=$root/work/out     # what the components deliver: Contents/ and jars/NAME.jar/, laid over the stock app
+
+game_jar=desktop-1.0.jar
+mts_jar=mts-launcher.jar
+game_libraries=(libgdx.dylib libgdx-freetype.dylib libgdx-controllers-desktop.dylib liblwjgl.dylib openal.dylib
+  libsteamworks4j.dylib libjinput-osx.jnilib com/sun/jna/darwin/libjnidispatch.jnilib)
+mts_libraries=(libsteamworks4j.dylib libsteam_api.dylib)
+stock_hashes=$root/tests/reference/stock-2.3.4.sha256
+
+stock=${STOCK_APP:-$root/SlayTheSpire-stock.app}
+[ -n "${STOCK_APP:-}" ] || [ -d "$stock" ] || stock="$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire/SlayTheSpire.app"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+# fetch URL SHA [NAME]: download once, check the SHA-256 or SHA-512 every time, print the path
+fetch() {
+  local file=$root/work/downloads/${3:-$(basename "$1")} algorithm=256
+  [ ${#2} = 64 ] || algorithm=512
+  if [ ! -f "$file" ]; then
+    mkdir -p "$(dirname "$file")"
+    curl -fsSL --retry 3 -o "$file.part" "$1" || die "cannot download $1"
+    mv "$file.part" "$file"
+  fi
+  echo "$2  $file" | shasum -a "$algorithm" -c - > /dev/null 2>&1 || die "wrong checksum: $file (from $1)"
+  echo "$file"
+}
+
+# unpack ARCHIVE DIR: into a new DIR, without the top folder if the archive has only one
+unpack() {
+  local tmp=$2.unpacking
+  rm -rf "$tmp" "$2"
+  mkdir -p "$tmp"
+  case $1 in *.zip|*.jar) unzip -q "$1" -d "$tmp";; *) tar -xf "$1" -C "$tmp";; esac
+  local entries=("$tmp"/*)
+  if [ ${#entries[@]} = 1 ] && [ -d "${entries[0]}" ]; then
+    mv "${entries[0]}" "$2"
+    rm -rf "$tmp"
+  else
+    mv "$tmp" "$2"
+  fi
+}
+
+# replace_once FILE OLD NEW: change the only line that contains OLD
+replace_once() {
+  [ "$(LC_ALL=C grep -cF -- "$2" "$1")" = 1 ] || die "$1: expected exactly one line with '$2'"
+  OLD=$2 NEW=$3 perl -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/' "$1"
+}
+
+# native_exports ARCH FILE: the functions that Java (or LWJGL, for OpenAL) looks up by name
+native_exports() { nm -arch "$1" -gU "$2" | awk '{print $3}' | { grep -E '^_(Java_|JNI_|al)' || true; } | LC_ALL=C sort -u; }
+
+# deliver FILE JAR ENTRY [ORIGINAL]: check a library and hand it to the app as ENTRY of JAR. It must be arm64 and export
+# what the x86_64 library in the stock app exports; ORIGINAL names that library if it is not ENTRY.
+deliver() {
+  local original=$root/work/original.bin missing
+  unzip -p "$stock/Contents/Resources/$2" "${4:-$3}" > "$original" || die "no ${4:-$3} in $2 of $stock"
+  lipo "$1" -verify_arch arm64 || die "$1 is not arm64"
+  missing=$(LC_ALL=C comm -23 <(native_exports x86_64 "$original") <(native_exports arm64 "$1"))
+  [ -z "$missing" ] || die "$1 lacks functions of the original: $missing"
+  echo "$2/$3: arm64, $(native_exports x86_64 "$original" | wc -l | tr -d ' ') functions of the original present"
+  mkdir -p "$(dirname "$out/jars/$2/$3")"
+  cp "$1" "$out/jars/$2/$3"
+}

@@ -1,0 +1,15 @@
+Always define Byte: the condition skips it on every Mac, and nothing else in this file defines it there.
+
+--- a/extensions/gdx-freetype/jni/freetype-2.6.2/src/gzip/zconf.h
++++ b/extensions/gdx-freetype/jni/freetype-2.6.2/src/gzip/zconf.h
+@@ -215,8 +215,8 @@
+ #   define FAR
+ #endif
+ 
+-#if !defined(MACOS) && !defined(TARGET_OS_MAC)
++//#if !defined(MACOS) && !defined(TARGET_OS_MAC)
+ typedef unsigned char  Byte;  /* 8 bits */
+-#endif
++//#endif
+ typedef unsigned int   uInt;  /* 16 bits or more */
+ typedef unsigned long  uLong; /* 32 bits or more */

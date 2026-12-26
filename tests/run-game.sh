@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Play the harness script in a throwaway copy of an app, without Steam or network, on a fixed fresh profile.
 # Usage: tests/run-game.sh APP LABEL [SEED] [COMBATS]
-# Environment: STS_JDK (default ./zulu8-jdk), STS_JRE (run on this JRE, not the one of the app),
+# Environment: STS_JRE (run on this JRE, not the one of the app),
 #   STS_CONTROLLERS=1 (also load the controller library; takes the focus, all other runs give it back),
 #   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
-set -euo pipefail
-cd "$(dirname "$0")/.."
-root=$(pwd -P)
 [ $# -ge 2 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$0")/../scripts/lib.sh"
+# shellcheck source=scripts/tools.sh
+source scripts/tools.sh
+need_java
 app=$1 label=$2 seed=${3:-ARM64} floors=${4:-3}
 res=$app/Contents/Resources
-jdk=${STS_JDK:-$root/zulu8-jdk}
 case "$label" in ''|*/*|.*) echo "bad label: $label" >&2; exit 2;; esac
 [ -f "$res/desktop-1.0.jar" ] || { echo "not a Slay the Spire app: $app" >&2; exit 2; }
-[ -x "$jdk/bin/javac" ] || { echo "no javac in $jdk (set STS_JDK)" >&2; exit 2; }
 
 run=$root/work/runs/$label
 rm -rf "$run"
@@ -32,7 +32,7 @@ echo '{"Upload Data":"false","Fast Mode":"true"}' > "$p/STSGameplaySettings"
 echo '{"NEOW_SKIP":"false","NEOW_INTRO":"true","NO_FTUE":"true","COMBAT_TIP":"true","BLOCK TIP":"true","POWER_TIP":"true","M_POWER_TIP":"true","ENERGY_USE_TIP":"true","SHUFFLE_TIP":"true","POTION_TIP":"true","CARD_REWARD_TIP":"true","INTENT_TIP":"true","RELIC_TIP":"true"}' > "$p/STSTips"
 
 # -XDignore.symbol.file: lets javac see com.apple.eawt
-"$jdk/bin/javac" -nowarn -XDignore.symbol.file -cp "$run/game/desktop-1.0.jar" -d "$run/classes" tests/harness/Harness.java
+"$JAVA_HOME/bin/javac" -nowarn -XDignore.symbol.file -cp "$run/game/desktop-1.0.jar" -d "$run/classes" tests/harness/Harness.java
 
 options=()
 window=hide

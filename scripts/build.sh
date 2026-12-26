@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Build every component and assemble the arm64 app from a copy of the stock app. See ./sts.
+[ $# = 0 ] || [ -z "$1" ] || { STOCK_APP=$(cd "$1" && pwd -P) || exit 1; export STOCK_APP; }
+new=${2:-SlayTheSpireArm.app}
+case $new in /*) ;; *) new=$PWD/$new;; esac
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$0")/lib.sh"
+# shellcheck source=scripts/tools.sh
+source scripts/tools.sh
+
+[ "$(uname -sm)" = "Darwin arm64" ] || die "this needs a Mac with Apple Silicon"
+xcodebuild -version > /dev/null 2>&1 || die "this needs the full Xcode, with its licence accepted"
+for zip in steamworks_sdk_139.zip steamworks_sdk_153a.zip; do
+  [ -f "$zip" ] || die "missing ./$zip: download it from https://partner.steamgames.com/downloads/list"
+done
+[ ! -e "$new" ] || die "$new already exists. Move it away first; if you played it, your saves are inside."
+[ -d "$stock" ] || die "no stock app at $stock"
+echo "Stock app: $stock"
+(cd "$stock" && shasum -a 256 -c --quiet "$stock_hashes" 2> /dev/null) ||
+  die "this is not the stock Steam app, version 2.3.4 (the files above differ)"
+
+rm -rf "$out"
+mkdir -p work/logs
+for component in java launcher libgdx lwjgl steamworks4j jinput jna; do
+  echo "Building $component"
+  "components/$component/build.sh" > "work/logs/$component.log" 2>&1 ||
+    { tail -30 "work/logs/$component.log" >&2; die "$component failed; see work/logs/$component.log"; }
+done
+
+echo "Assembling the app"
+app=$root/work/new.app
+rm -rf "$app"
+cp -Rc "$stock" "$app"
+rm -rf "$app/Contents/Resources/jre"
+cp -Rc "$out/Contents/" "$app/Contents"
+need_java
+for jar in "$out"/jars/*; do
+  entries=()
+  while IFS= read -r entry; do entries+=(-C "$jar" "$entry"); done < <(cd "$jar" && find . -type f | sed 's|^\./||' | sort)
+  jar uf "$app/Contents/Resources/$(basename "$jar")" "${entries[@]}"
+done
+scripts/check.sh "$app"
+mv "$app" "$new"
+echo "Done: $new"

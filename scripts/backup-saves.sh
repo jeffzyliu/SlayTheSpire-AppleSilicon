@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy the saves and preferences that Slay the Spire keeps inside its .app bundles, plus the
 # ModTheSpire settings, to a new timestamped folder. Reads the game folder, never writes to it.
-# Usage: tools/backup-saves.sh [destination, default ~/SlayTheSpire-save-backups]
+# Usage: scripts/backup-saves.sh [destination, default ~/SlayTheSpire-save-backups]
 set -euo pipefail
 game="${STS_GAME_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire}"
 dest="${1:-$HOME/SlayTheSpire-save-backups}/$(date +%Y%m%d-%H%M%S)"

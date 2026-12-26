@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Build and check an arm64 copy of Slay the Spire.
+#
+#   ./sts build [STOCK.app] [NEW.app]   build everything and assemble the arm64 app
+#   ./sts check [APP]                   compare a built app with the stock app, file by file
+#   ./sts test [APP]                    play the scripted games and compare them with the Intel game
+#   ./sts bench [ROUNDS]                measure speed, energy and memory against the Intel game
+#   ./sts backup-saves [FOLDER]         copy the saves out of the apps in the Steam folder
+#
+# STOCK.app is only read. Default: ./SlayTheSpire-stock.app, else the game in the Steam folder.
+# APP and NEW.app default to ./SlayTheSpireArm.app.
+set -euo pipefail
+cd "$(dirname "$0")"
+case "${1:-}" in
+  build) shift; exec scripts/build.sh "$@";;
+  check) shift; exec scripts/check.sh "$@";;
+  test) shift; exec tests/run-all.sh "$@";;
+  bench) shift; exec tests/bench.sh "$@";;
+  backup-saves) shift; exec scripts/backup-saves.sh "$@";;
+  *) sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2;;
+esac

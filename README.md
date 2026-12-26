@@ -8,33 +8,35 @@ This project specifically works on the Steam version of the game. It is designed
 
 ## Usage
 
-Clone or download the source code of this repository. Then, the script `./build-all.sh` automates the entire process.
+You need:
 
-### Prerequisites:
+- an Apple Silicon Mac with Xcode installed (the full Xcode, not only the command line tools),
+- your own Steam copy of Slay the Spire, version 2.3.4,
+- the Steamworks SDK zip files of versions 1.39 and 1.53a, from <https://partner.steamgames.com/downloads/list> (this needs a Steam login). Put `steamworks_sdk_139.zip` and `steamworks_sdk_153a.zip` into this folder.
 
-- Owning a Steam copy of Slay the Spire
-- Running Apple Silicon Mac with Xcode installed
+Then run:
 
-### Requirements:
+```
+./sts backup-saves   # the game keeps your saves inside its app
+./sts build          # makes SlayTheSpireArm.app here, from the game in your Steam folder
+./sts test           # optional: plays two short scripted games and compares them with the Intel version
+```
 
-- A Steam copy of `SlayTheSpire.app`, renamed to `SlayTheSpireArm.app` and placed into this directory. Please use **a copy** of the game application since this script modifies the game application bundle in place.
-- .zip files of Steamworks SDK versions 1.39 and 1.53a, which can be obtained here: [](https://partner.steamgames.com/?goto=%2Fdownloads%2Flist). This requires a Steam account login.
+The build only reads your Steam copy. If it is not the original any more, put an unchanged copy here as `SlayTheSpire-stock.app`, or name it: `./sts build path/to/the.app`.
 
-After running `./build-all.sh`, you can just move `SlayTheSpireArm.app` back to the Steam game folder for Slay the Spire, and swap it with the original x86_64 game application bundle. For example, you can rename the old game bundle to `SlayTheSpirex64.arm` and rename `SlayTheSpireArm.app` to just `SlayTheSpire.app`. Steam will then automatically launch the new Apple Silicon application bundle, either with or without mods, as per your Steam settings.
+To play, open the game's folder in Steam (Manage > Browse local files), rename `SlayTheSpire.app` to `SlayTheSpire-x64.app`, and move `SlayTheSpireArm.app` there as `SlayTheSpire.app`. Steam then starts it, with or without mods. The new app contains the saves that the old one had when you built it. If you play the old one after that, its newer saves stay in the old one.
 
 ## Limitations
 
-Discord rich presence support was not rebuilt for Apple Silicon. That could be done in future work.
+- The Steam build of the game does not use Discord, so the Discord library is not rebuilt.
+- Game controllers are supported but not tested.
+- LWJGL and OpenAL are not compiled in this project yet. They are someone else's build, not audited and without a license.
+- The mod uploader (a tool for mod authors) and ModTheSpire's `--imgui` option do not work.
+- Borderless windowed mode still works terribly on Mac. [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes it.
 
-Game controller support was developed but not tested.
+## How it works
 
-The LWJGL 2.x.x and OpenAL libraries are not compiled in this project, but link to someone else's compilation. Those binaries were tested by me but are ultimately not verified or licensed. Future work should compile those from source as well.
-
-Slay the Spire borderless windowed mode still works terribly on Mac and needs hacky workarounds. This recompilation does not fix that. However, [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes borderless windowed mode on Mac!
-
-## Manual compilation
-
-If you want to build this by hand without the big script, check AGENTS.md for precise human-readable instructions for how to do the entire process.
+See [docs/how-it-works.md](docs/how-it-works.md), the README in each folder of [components](components), and [tests/README.md](tests/README.md).
 
 ## Development history
 
