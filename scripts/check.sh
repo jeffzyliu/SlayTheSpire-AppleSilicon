@@ -13,7 +13,7 @@ same() { [ "$2" = "$3" ] || { diff <(echo "$2") <(echo "$3") >&2 || true; die "$
 changed=$(cd "$app" && { shasum -a 256 -c "$stock_hashes" 2> /dev/null || true; } | sed -n 's/: FAILED.*//p' | { grep -v /jre/ || true; } | LC_ALL=C sort)
 same "wrong set of changed files" "Contents/MacOS/SlayTheSpire
 Contents/Resources/$game_jar
-Contents/Resources/$mts_jar" "$changed"
+$(printf 'Contents/Resources/%s\n' "${tool_jars[@]}" | LC_ALL=C sort)" "$changed"
 lipo "$app/Contents/MacOS/SlayTheSpire" -verify_arch arm64 || die "the launcher is not arm64"
 diff -r "$JAVA_HOME/jre" "$app/Contents/Resources/jre" > /dev/null || die "the JRE is not the arm64 Zulu JRE"
 
@@ -29,5 +29,5 @@ check_jar() {  # JAR ENTRY...: exactly these entries differ from the stock jar
   done
 }
 check_jar "$game_jar" "${game_libraries[@]}"
-check_jar "$mts_jar" "${mts_libraries[@]}"
-echo "OK: launcher, JRE, ${#game_libraries[@]} libraries in $game_jar and ${#mts_libraries[@]} in $mts_jar are arm64; all else is stock"
+for tool_jar in "${tool_jars[@]}"; do check_jar "$tool_jar" "${tool_libraries[@]}"; done
+echo "OK: launcher, JRE, ${#game_libraries[@]} libraries in $game_jar and ${#tool_libraries[@]} each in ${tool_jars[*]} are arm64; all else is stock"

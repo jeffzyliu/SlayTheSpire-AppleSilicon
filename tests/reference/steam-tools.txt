@@ -1,0 +1,17 @@
+== mts-launcher
+Init
+GetItemInstallInfo 1605060445
+== mod-uploader
+Init
+CreateItem 646570 0
+StartItemUpdate 646570 0x1122334455667788
+SetItemTitle 0x7766554433221100 A tïtle ⚔
+SetItemDescription 0x7766554433221100 Two
+lines
+SetItemContent 0x7766554433221100 RUN/fake/item/content
+SetItemPreview 0x7766554433221100 RUN/fake/item/image.jpg
+SetItemVisibility 0x7766554433221100 1
+SetItemTags 0x7766554433221100 2
+  Tool
+  Expansion
+SubmitItemUpdate 0x7766554433221100 First version

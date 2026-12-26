@@ -187,7 +187,7 @@ check_library "$hand/game/libsteamworks4j.dylib" desktop-1.0.jar libsteamworks4j
 
 Check: the last line says 347 functions.
 
-## 6. steamworks4j for the mod launcher
+## 6. steamworks4j for the mod launcher and the mod uploader
 
 Version 1.6.2, with the headers of SDK 1.39 but the `libsteam_api.dylib` of SDK 1.53a, which has arm64 code.
 
@@ -212,10 +212,11 @@ cp components/steamworks4j/build-osx-arm64.lua "$sw/build-natives/"
 cp "$sw/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$hand/mts/libsteamworks4j.dylib"
 cp "$steam_api" "$hand/mts/"
 check_library "$hand/mts/libsteamworks4j.dylib" mts-launcher.jar libsteamworks4j.dylib
+check_library "$hand/mts/libsteamworks4j.dylib" mod-uploader.jar libsteamworks4j.dylib
 lipo -archs "$hand/mts/libsteam_api.dylib"
 ```
 
-Check: it says 330 functions, and the list of architectures includes `arm64`.
+Check: it says 330 functions twice, and the list of architectures includes `arm64`.
 
 ## 7. JInput
 
@@ -261,8 +262,8 @@ Check: it says 72 functions.
 
 ## 9. Put the app together
 
-A copy of the stock app gets the new launcher, the new Java runtime, eight libraries in the game jar and two in the jar of the mod launcher. A jar
-stores the time of each file; with a fixed time, the same build always gives the same jar.
+A copy of the stock app gets the new launcher, the new Java runtime, eight libraries in the game jar and two in each
+jar of the mod tools. A jar stores the time of each file; with a fixed time, the same build always gives the same jar.
 
 ```bash
 app=$hand/SlayTheSpireArm.app
@@ -276,7 +277,9 @@ jar uf "$app/Contents/Resources/desktop-1.0.jar" \
   -C "$hand/game" libgdx.dylib -C "$hand/game" libgdx-freetype.dylib -C "$hand/game" libgdx-controllers-desktop.dylib \
   -C "$hand/game" liblwjgl.dylib -C "$hand/game" openal.dylib -C "$hand/game" libsteamworks4j.dylib \
   -C "$hand/game" libjinput-osx.jnilib -C "$hand/game" com/sun/jna/darwin/libjnidispatch.jnilib
-jar uf "$app/Contents/Resources/mts-launcher.jar" -C "$hand/mts" libsteamworks4j.dylib -C "$hand/mts" libsteam_api.dylib
+for tool in mts-launcher mod-uploader; do
+  jar uf "$app/Contents/Resources/$tool.jar" -C "$hand/mts" libsteam_api.dylib -C "$hand/mts" libsteamworks4j.dylib
+done
 ```
 
 ## 10. Check the app

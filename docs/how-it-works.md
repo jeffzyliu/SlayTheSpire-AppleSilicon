@@ -15,8 +15,8 @@ The Java code is the same on every processor. Only the native parts are replaced
 | `libgdx`, `libgdx-freetype`, `libgdx-controllers-desktop` | `desktop-1.0.jar` | `libgdx` |
 | `liblwjgl` | `desktop-1.0.jar` | `lwjgl` |
 | `openal` | `desktop-1.0.jar` | `openal` |
-| `libsteamworks4j` | `desktop-1.0.jar` and `mts-launcher.jar` | `steamworks4j` |
-| `libsteam_api` | `mts-launcher.jar` (the one in `desktop-1.0.jar` already has arm64 code) | `steamworks4j` |
+| `libsteamworks4j` | `desktop-1.0.jar`, `mts-launcher.jar` and `mod-uploader.jar` | `steamworks4j` |
+| `libsteam_api` | `mts-launcher.jar` and `mod-uploader.jar` (the one in `desktop-1.0.jar` already has arm64 code) | `steamworks4j` |
 | `libjinput-osx` | `desktop-1.0.jar` | `jinput` |
 | `libjnidispatch` | `desktop-1.0.jar` | `jna` |
 
@@ -31,8 +31,7 @@ those stay as they are too.
 ## What stays Intel
 
 - `darwin/libdiscord-rpc.dylib` in `desktop-1.0.jar`. The Steam build of the game never loads it, nor JNA, which only Discord uses.
-- `openal.dylib` in `mts-launcher.jar`. The mod launcher plays no sound.
-- The libraries in `mod-uploader.jar`, the tool for mod authors. It does not work on arm64.
+- `openal.dylib` in `mts-launcher.jar` and `mod-uploader.jar`. These programs play no sound.
 - Outside the app: BaseMod's ImGui library and the LWJGL 3 libraries in ModTheSpire. ModTheSpire's `--imgui` option needs them, and
   does not work on arm64.
 

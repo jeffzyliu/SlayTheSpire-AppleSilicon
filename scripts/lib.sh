@@ -9,10 +9,10 @@ tools=$root/work/tools # build tools, kept between builds
 out=$root/work/out     # what the components deliver: Contents/ and jars/NAME.jar/, laid over the stock app
 
 game_jar=desktop-1.0.jar
-mts_jar=mts-launcher.jar
+tool_jars=(mts-launcher.jar mod-uploader.jar)
 game_libraries=(libgdx.dylib libgdx-freetype.dylib libgdx-controllers-desktop.dylib liblwjgl.dylib openal.dylib
   libsteamworks4j.dylib libjinput-osx.jnilib com/sun/jna/darwin/libjnidispatch.jnilib)
-mts_libraries=(libsteamworks4j.dylib libsteam_api.dylib)
+tool_libraries=(libsteamworks4j.dylib libsteam_api.dylib)  # in each of the tool_jars
 stock_hashes=$root/tests/reference/stock-2.3.4.sha256
 
 stock=${STOCK_APP:-$root/SlayTheSpire-stock.app}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libsteamworks4j for the game (steamworks4j 1.9.0, SDK 1.53a) and for the mod launcher (steamworks4j 1.6.2, SDK 1.39).
+# libsteamworks4j for the game (steamworks4j 1.9.0, SDK 1.53a) and for the mod tools (steamworks4j 1.6.2, SDK 1.39).
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
@@ -13,11 +13,13 @@ unpack steamworks_sdk_153a.zip "$src/sdk-153a"
 unpack steamworks_sdk_139.zip "$src/sdk-139"
 steam_api=$src/sdk-153a/redistributable_bin/osx/libsteam_api.dylib
 
-compile() {  # DIR JAR
-  cp components/steamworks4j/build-osx-arm64.lua "$1/build-natives/"
-  (cd "$1/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
+compile() {  # DIR JAR...
+  local dir=$1 jar
+  shift
+  cp components/steamworks4j/build-osx-arm64.lua "$dir/build-natives/"
+  (cd "$dir/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
     xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
-  deliver "$1/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$2" libsteamworks4j.dylib
+  for jar in "$@"; do deliver "$dir/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$jar" libsteamworks4j.dylib; done
 }
 
 game=$src/steamworks4j-1.9.0
@@ -31,18 +33,18 @@ cp -Rc "$src/sdk-153a/public" "$src/sdk-153a/redistributable_bin" "$game/sdk/"
   maven -pl jnigen org.codehaus.mojo:exec-maven-plugin:3.8.0:java -Dexec.mainClass=com.codedisaster.steamworks.jnigen.JNICodeGenerator)
 compile "$game" "$game_jar"
 
-mts=$src/steamworks4j-1.6.2
+tools_src=$src/steamworks4j-1.6.2
 fetch https://github.com/code-disaster/steamworks4j/archive/refs/tags/1.6.2.zip \
   6fed86c4d124ebf94e9f2b2d4a4ea5956cd0bd959bf2b17cf8956133b3253b42 steamworks4j-1.6.2.zip
-unpack "$fetched" "$mts"
-mkdir -p "$mts/sdk/redistributable_bin/osx"
-cp -Rc "$src/sdk-139/public" "$mts/sdk/"
-cp "$steam_api" "$mts/sdk/redistributable_bin/osx/"
+unpack "$fetched" "$tools_src"
+mkdir -p "$tools_src/sdk/redistributable_bin/osx"
+cp -Rc "$src/sdk-139/public" "$tools_src/sdk/"
+cp "$steam_api" "$tools_src/sdk/redistributable_bin/osx/"
 # "mvn exec:java" does not work in this version: the generator needs java-wrapper as its working directory
-(cd "$mts" && maven compile &&
-  maven -pl jnigen org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile="$mts/jnigen.cp")
-(cd "$mts/java-wrapper" && java -cp "$(cat "$mts/jnigen.cp"):$mts/jnigen/target/classes" com.codedisaster.steamworks.jnigen.JNICodeGenerator)
+(cd "$tools_src" && maven compile &&
+  maven -pl jnigen org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile="$tools_src/jnigen.cp")
+(cd "$tools_src/java-wrapper" && java -cp "$(cat "$tools_src/jnigen.cp"):$tools_src/jnigen/target/classes" com.codedisaster.steamworks.jnigen.JNICodeGenerator)
 # intp is a 32-bit int in SDK 1.39, but Java holds these pointers as long. LC_ALL=C: the files are not all valid UTF-8.
-LC_ALL=C sed -i '' 's/(intp)/(jlong)(intptr_t)/g' "$mts"/java-wrapper/src/main/native/*.cpp
-compile "$mts" "$mts_jar"
-deliver "$steam_api" "$mts_jar" libsteam_api.dylib
+LC_ALL=C sed -i '' 's/(intp)/(jlong)(intptr_t)/g' "$tools_src"/java-wrapper/src/main/native/*.cpp
+compile "$tools_src" "${tool_jars[@]}"
+for jar in "${tool_jars[@]}"; do deliver "$steam_api" "$jar" libsteam_api.dylib; done
