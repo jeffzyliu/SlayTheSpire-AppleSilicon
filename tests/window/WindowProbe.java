@@ -41,6 +41,7 @@ public class WindowProbe {
         report("created again");
         Display.destroy();
         System.out.println("done");
+        System.exit(0); // as the game does; without it, a thread of AWT can keep the program alive
     }
 
     private static void frame(float r, float g, float b) {

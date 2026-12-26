@@ -1,0 +1,48 @@
+Let a window without a frame that fills the screen cover the menu bar and the Dock while the game has the focus. Without this, macOS draws
+both over the game's borderless fullscreen mode. Not needed for arm64: leave this file out to get LWJGL's own behaviour.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -144,6 +144,10 @@
+ 	[window_info->window makeFirstResponder:window_info->view];
+ 	[window_info->window setInitialFirstResponder:window_info->view];
+ 	[window_info->window makeKeyAndOrderFront:[NSApplication sharedApplication]];
++	
++	if (!window_info->fullscreen && !window_info->parented && window_info->undecorated) {
++		[window_info->window coverScreenWhileActive];
++	}
+ }
+ 
+ + (void) destroyWindow {
+@@ -181,6 +185,32 @@
+ - (BOOL)canBecomeKeyWindow;
+ {
+     return YES;
++}
++
++- (void)coverScreenWhileActive {
++	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
++	SEL update = @selector(updateLevel:);
++	[center addObserver:self selector:update name:NSApplicationDidBecomeActiveNotification object:nil];
++	[center addObserver:self selector:update name:NSApplicationDidResignActiveNotification object:nil];
++	[center addObserver:self selector:update name:NSWindowDidResizeNotification object:self];
++	[center addObserver:self selector:update name:NSWindowDidMoveNotification object:self];
++	[self updateLevel:nil];
++}
++
++- (void)updateLevel:(NSNotification *)notification {
++	BOOL fills = [self screen] != nil && NSContainsRect([self frame], [[self screen] frame]);
++	// the menu bar and the Dock are below this level
++	[self setLevel:fills && [NSApp isActive] ? NSStatusWindowLevel + 1 : NSNormalWindowLevel];
++	if (fills) {
++		// Mission Control leaves out windows above the normal level that do not ask for it
++		[self setCollectionBehavior:[self collectionBehavior] | NSWindowCollectionBehaviorManaged
++			| NSWindowCollectionBehaviorParticipatesInCycle | NSWindowCollectionBehaviorFullScreenAuxiliary];
++	}
++}
++
++- (void)dealloc {
++	[[NSNotificationCenter defaultCenter] removeObserver:self];
++	[super dealloc];
+ }
+ @end

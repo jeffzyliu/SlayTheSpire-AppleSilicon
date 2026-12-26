@@ -22,13 +22,14 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 8. The user installed the app in the real Steam folder and played for a longer time, with mods: it works, and sound and sharpness are normal. `./sts install` now keeps a mod launcher that is not the stock one.
 - [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 45% less processor energy than Intel at 60 fps.
   The display was asleep, so repeat it with the screen unlocked before any optimisation. `tests/bench.sh` now insists on that.
+- [x] 10. Borderless fullscreen, as three LWJGL patches: the window covers the menu bar and the Dock only while the game has the focus, the
+  pointer stays hidden, and the window opens on the main display also when the keyboard focus was on the other one. Tested with a window on
+  both displays, with the real game on the main one, and together with the user's mod
+  (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). The user still has to judge it. Do not use
+  `setPresentationOptions` for this: it hides the menu bar on all displays.
 
 ## Next, in this order
 
-- [ ] 10. Borderless fullscreen, as an LWJGL patch of its own, on by default. It does without polling what the user's mod
-  (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) does from outside, only for a window without a frame that fills the
-  screen: level 26 while the game has the focus and 0 otherwise, the collection behaviour for Mission Control, and a hidden pointer also
-  at launch and when the focus comes back. Do not use `setPresentationOptions`: it hides the menu bar on all screens. Test it also together with the mod.
 - [ ] 11. HiDPI mode, as an LWJGL patch of its own, off by default, switched on by a small file next to the saves. A prototype played a fight
   correctly at 3840 x 2160 and 3024 x 1964. LWJGL tells the game the size of the screen in real pixels, and converts window sizes and mouse
   positions to points; `kCGLCPSurfaceBackingSize` and the bounds of the view do most of it, as in LWJGL's own fullscreen. The `useHDPI` of
