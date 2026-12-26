@@ -20,8 +20,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 7b. Compile steamworks4j with `clang` alone, without Premake and an Xcode project.
 - [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
 - [x] 8. The user installed the app in the real Steam folder and played for a longer time, with mods: it works, and sound and sharpness are normal. `./sts install` now keeps a mod launcher that is not the stock one.
-- [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 45% less processor energy than Intel at 60 fps.
-  The display was asleep, so repeat it with the screen unlocked before any optimisation. `tests/bench.sh` now insists on that.
+- [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 49% less processor energy than Intel at 60 fps.
 - [x] 10. Borderless fullscreen, as three LWJGL patches: the window covers the menu bar and the Dock only while the game has the focus, the
   pointer stays hidden, and the window opens on the main display also when the keyboard focus was on the other one. Tested with a window on
   both displays, with the real game on the main one, and together with the user's mod
