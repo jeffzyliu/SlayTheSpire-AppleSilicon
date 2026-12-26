@@ -33,14 +33,6 @@ need_maven() {
 # maven ARG...: with its own repository instead of ~/.m2, and -C: a wrong checksum is an error
 maven() { mvn -B -q -C -Dmaven.repo.local="$tools/maven-repository" "$@"; }
 
-# Premake 5.0.0-beta7 is the only release that is both arm64 (beta6 is x86_64) and accepts sysincludedirs (beta8 does not).
-need_premake() {
-  fetch https://github.com/premake/premake-core/releases/download/v5.0.0-beta7/premake-5.0.0-beta7-macosx.tar.gz \
-    f7a6d4978960aefbc0b2c522f211eedf014e6a2783b04a096c3716213c1bff67
-  install_tool "$fetched" premake-5.0.0-beta7
-  export PATH=$tools/premake-5.0.0-beta7:$PATH
-}
-
 need_cmake() {
   fetch https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz \
     55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778

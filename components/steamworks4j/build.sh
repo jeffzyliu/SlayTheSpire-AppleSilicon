@@ -6,7 +6,6 @@ source "$(dirname "$0")/../../scripts/lib.sh"
 source scripts/tools.sh
 need_java
 need_maven
-need_premake
 provided steamworks_sdk_153a.zip 54b92e642f676fe83cc50dd5ecb05da614d96929784c18613921f94b2909cd68
 provided steamworks_sdk_139.zip 91160f29cd3b0b7a47d7bb1633d5e2cdacf26f06d65df3dcd34768490e63ed68
 unpack steamworks_sdk_153a.zip "$src/sdk-153a"
@@ -14,12 +13,15 @@ unpack steamworks_sdk_139.zip "$src/sdk-139"
 steam_api=$src/sdk-153a/redistributable_bin/osx/libsteam_api.dylib
 
 compile() {  # DIR JAR...
-  local dir=$1 jar
+  local dir=$1 native=$1/java-wrapper/src/main/native library=$1/libsteamworks4j.dylib jar
   shift
-  cp components/steamworks4j/build-osx-arm64.lua "$dir/build-natives/"
-  (cd "$dir/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
-    xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
-  for jar in "$@"; do deliver "$dir/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$jar" libsteamworks4j.dylib; done
+  # X64BITS: without it, the headers of SDK 1.39 cut pointers to 32 bits on arm64
+  clang++ -std=c++11 -Wall -O2 -fvisibility-inlines-hidden -dynamiclib "${mac_flags[@]}" -DNDEBUG -DMACOSX -DX64BITS \
+    -isystem "$native" -isystem "$native/include/jni" -isystem "$native/include/jni/mac" \
+    -isystem "$dir/sdk/public" -isystem "$dir/sdk/public/steam" "$native"/*.cpp \
+    -L"$dir/sdk/redistributable_bin/osx" -lsteam_api -framework CoreFoundation \
+    -install_name @rpath/libsteamworks4j.dylib -Wl,-S -o "$library"
+  for jar in "$@"; do deliver "$library" "$jar" libsteamworks4j.dylib; done
 }
 
 build_game() {

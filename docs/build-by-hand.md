@@ -48,7 +48,7 @@ check_library() {  # NEW_LIBRARY JAR ORIGINAL_ENTRY
 
 ## 2. Tools
 
-Java 8 (also the Java runtime of the app), Ant, Maven and Premake:
+Java 8 (also the Java runtime of the app), Ant and Maven:
 
 ```bash
 get https://cdn.azul.com/zulu/bin/zulu8.96.0.205-ca-jdk8.0.504-macosx_aarch64.zip zulu.zip \
@@ -57,16 +57,13 @@ get https://archive.apache.org/dist/ant/binaries/apache-ant-1.10.18-bin.zip ant.
   f86d7b263bc7c6903a91532943f1c8ecccc17dd999851a796617e79795908d7a666cbe999b9ecf06735cc7e830f50dca9f49b37bb5f6f02a0a3803cd22b558b0
 get https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip maven.zip \
   ed41650d42485cfc243fad22158caf9cbb5dc408ce7a09ddb94dd42a019de929ca43065bfa450612cf12bf78b5cafa3884b96c090de326ff590448c933454af3
-get https://github.com/premake/premake-core/releases/download/v5.0.0-beta7/premake-5.0.0-beta7-macosx.tar.gz premake.tar.gz \
-  f7a6d4978960aefbc0b2c522f211eedf014e6a2783b04a096c3716213c1bff67
 for tool in zulu ant maven; do unzip -q "$hand/downloads/$tool.zip" -d "$hand/tools"; done
-tar -xf "$hand/downloads/premake.tar.gz" -C "$hand/tools"
 export JAVA_HOME=$hand/tools/zulu8.96.0.205-ca-jdk8.0.504-macosx_aarch64/Contents/Home
-export PATH=$hand/tools/autotools/bin:$hand/tools:$hand/tools/apache-ant-1.10.18/bin:$hand/tools/apache-maven-3.9.16/bin:$JAVA_HOME/bin:$PATH
+export PATH=$hand/tools/autotools/bin:$hand/tools/apache-ant-1.10.18/bin:$hand/tools/apache-maven-3.9.16/bin:$JAVA_HOME/bin:$PATH
 maven() { mvn -B -q -C -Dmaven.repo.local="$hand/tools/maven-repository" "$@"; } # leaves your own ~/.m2 alone
 ```
 
-Check: `command -v java jar ant mvn premake5` prints five paths inside `work/by-hand/tools`. The `jar` of a newer Java damages the game jar.
+Check: `command -v java jar ant mvn` prints four paths inside `work/by-hand/tools`. The `jar` of a newer Java damages the game jar.
 
 The GNU autotools, which only JNA needs. Build them in this order, because each one uses those before it:
 
@@ -177,10 +174,12 @@ cp -R "$hand/src/sdk-153a/sdk/public" "$hand/src/sdk-153a/sdk/redistributable_bi
 # compile the Java part, which then writes the C++ part
 (cd "$sw" && maven compile &&
   maven -pl jnigen org.codehaus.mojo:exec-maven-plugin:3.8.0:java -Dexec.mainClass=com.codedisaster.steamworks.jnigen.JNICodeGenerator)
-cp components/steamworks4j/build-osx-arm64.lua "$sw/build-natives/"
-(cd "$sw/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
-  xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
-cp "$sw/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$hand/game/libsteamworks4j.dylib"
+native=$sw/java-wrapper/src/main/native
+clang++ -std=c++11 -Wall -O2 -fvisibility-inlines-hidden -dynamiclib -arch arm64 -mmacosx-version-min=11.0 -DNDEBUG -DMACOSX -DX64BITS \
+  -isystem "$native" -isystem "$native/include/jni" -isystem "$native/include/jni/mac" \
+  -isystem "$sw/sdk/public" -isystem "$sw/sdk/public/steam" "$native"/*.cpp \
+  -L"$sw/sdk/redistributable_bin/osx" -lsteam_api -framework CoreFoundation \
+  -install_name @rpath/libsteamworks4j.dylib -Wl,-S -o "$hand/game/libsteamworks4j.dylib"
 check_library "$hand/game/libsteamworks4j.dylib" desktop-1.0.jar libsteamworks4j.dylib
 ```
 
@@ -203,10 +202,13 @@ cp "$steam_api" "$sw/sdk/redistributable_bin/osx/"
 (cd "$sw" && maven compile &&
   maven -pl jnigen org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile="$sw/jnigen.cp")
 (cd "$sw/java-wrapper" && java -cp "$(cat "$sw/jnigen.cp"):$sw/jnigen/target/classes" com.codedisaster.steamworks.jnigen.JNICodeGenerator)
-cp components/steamworks4j/build-osx-arm64.lua "$sw/build-natives/"
-(cd "$sw/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
-  xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
-cp "$sw/build-natives/bin/ReleaseDLL/libsteamworks4j-arm64.dylib" "$hand/mts/libsteamworks4j.dylib"
+native=$sw/java-wrapper/src/main/native
+# X64BITS: without it, the headers of SDK 1.39 cut pointers to 32 bits on arm64
+clang++ -std=c++11 -Wall -O2 -fvisibility-inlines-hidden -dynamiclib -arch arm64 -mmacosx-version-min=11.0 -DNDEBUG -DMACOSX -DX64BITS \
+  -isystem "$native" -isystem "$native/include/jni" -isystem "$native/include/jni/mac" \
+  -isystem "$sw/sdk/public" -isystem "$sw/sdk/public/steam" "$native"/*.cpp \
+  -L"$sw/sdk/redistributable_bin/osx" -lsteam_api -framework CoreFoundation \
+  -install_name @rpath/libsteamworks4j.dylib -Wl,-S -o "$hand/mts/libsteamworks4j.dylib"
 cp "$steam_api" "$hand/mts/"
 check_library "$hand/mts/libsteamworks4j.dylib" mts-launcher.jar libsteamworks4j.dylib
 check_library "$hand/mts/libsteamworks4j.dylib" mod-uploader.jar libsteamworks4j.dylib
