@@ -49,8 +49,12 @@ import org.lwjgl.opengl.Display;
 /**
  * Plays a fixed script in the unmodified game and writes what happened, for comparison between builds.
  *
- * System properties: harness.out (output folder), harness.seed (as shown in the game), harness.floors.
+ * System properties: harness.out (output folder), harness.seed (as shown in the game), harness.floors (fights to win),
+ * harness.controllers (true: load the controller library, which needs the focus),
+ * harness.rusage (path of the rusage tool; its presence selects the benchmark mode).
  * Output: trace.jsonl (one game state per decision), *.png, images.txt (mapped libraries), result.txt.
+ * The benchmark mode skips screenshots, and adds frames.csv (nanoseconds, in combat or not) and
+ * usage-start.txt and usage-end.txt (process counters at the start and the end of the run).
  */
 public final class Harness implements Runnable {
     private static final float DELTA = 1.0f / 60.0f;
@@ -62,6 +66,7 @@ public final class Harness implements Runnable {
     private final File out = new File(System.getProperty("harness.out"));
     private final String seed = System.getProperty("harness.seed", "ARM64");
     private final int floors = Integer.getInteger("harness.floors", 3);
+    private final String rusage = System.getProperty("harness.rusage");
     private final PrintWriter trace;
 
     private boolean prepared;
@@ -69,13 +74,17 @@ public final class Harness implements Runnable {
     private boolean runStarted;
     private boolean combatShot;
     private boolean finished;
+    private long[] frameNanos = new long[1 << 16];
+    private int frameCount;
+    private long previousFrame;
     private long frame;
     private long lastAction;
     private int settled;
     private int combatsWon;
     private int leavingFloor = -1;
     private int focusWait;
-    private String controllers = "NOT TESTED, the window never had focus";
+    private final boolean testControllers = Boolean.getBoolean("harness.controllers");
+    private String controllers = "NOT TESTED" + (testControllers ? ", the window never had focus" : "");
 
     private Harness() throws Exception {
         trace = new PrintWriter(new File(out, "trace.jsonl"), "UTF-8");
@@ -117,6 +126,7 @@ public final class Harness implements Runnable {
                 prepared = true;
             }
             frame++;
+            if (rusage != null && runStarted) timeFrame();
             step();
             if (!finished && frame - lastAction > STUCK_FRAMES) fail("no progress; " + where());
         } catch (Throwable t) {
@@ -154,7 +164,7 @@ public final class Harness implements Runnable {
         // The game looks for controllers at whatever moment its window first has focus, and a connected one would
         // change the input mode. Keep it from doing so; loadControllers does it at a fixed point.
         field(CInputHelper.class, "initializedController").setBoolean(null, true);
-        com.apple.eawt.Application.getApplication().requestForeground(true);
+        if (testControllers) com.apple.eawt.Application.getApplication().requestForeground(true);
         seedGlobals();
     }
 
@@ -190,8 +200,9 @@ public final class Harness implements Runnable {
             return;
         }
         if (!runStarted) {
-            if (!loadControllers()) return;
+            if (testControllers && !loadControllers()) return;
             startRun();
+            if (rusage != null) writeUsage("start");
             runStarted = true;
             return;
         }
@@ -439,8 +450,36 @@ public final class Harness implements Runnable {
         return s == null ? "null" : '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
     }
 
+    /** Time since the last frame; negative outside combat. */
+    private void timeFrame() {
+        long now = System.nanoTime();
+        if (previousFrame != 0 && frameCount < frameNanos.length) {
+            boolean combat = AbstractDungeon.currMapNode != null && AbstractDungeon.getCurrRoom() != null
+                    && AbstractDungeon.getCurrRoom().phase == AbstractRoom.RoomPhase.COMBAT;
+            frameNanos[frameCount++] = combat ? now - previousFrame : previousFrame - now;
+        }
+        previousFrame = now;
+    }
+
+    private void writeFrames() throws Exception {
+        try (PrintWriter w = new PrintWriter(new File(out, "frames.csv"), "UTF-8")) {
+            for (int i = 0; i < frameCount; i++) w.println(Math.abs(frameNanos[i]) + "," + (frameNanos[i] > 0 ? "combat" : "other"));
+        }
+    }
+
+    private void writeUsage(String name) throws Exception {
+        Process p = new ProcessBuilder(rusage, pid()).redirectErrorStream(true)
+                .redirectOutput(new File(out, "usage-" + name + ".txt")).start();
+        if (p.waitFor() != 0) throw new IllegalStateException("rusage failed");
+    }
+
+    private static String pid() {
+        return ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
+    }
+
     /** Renders one more frame, because the back buffer is undefined after the swap. */
     private void screenshot(String name) {
+        if (rusage != null) return;
         Gdx.app.getApplicationListener().render();
         frame++;
         int w = Gdx.graphics.getBackBufferWidth();
@@ -474,6 +513,10 @@ public final class Harness implements Runnable {
     private void finish(String result) {
         finished = true;
         try {
+            if (rusage != null) {
+                writeUsage("end");
+                writeFrames();
+            }
             screenshot("end");
             writeImages();
         } catch (Throwable t) {
@@ -500,8 +543,7 @@ public final class Harness implements Runnable {
 
     /** Every library file mapped into this process, as lsof sees it. */
     private void writeImages() throws Exception {
-        String pid = ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
-        Process p = new ProcessBuilder("/usr/sbin/lsof", "-a", "-p", pid, "-d", "txt", "-Fn").redirectErrorStream(true).start();
+        Process p = new ProcessBuilder("/usr/sbin/lsof", "-a", "-p", pid(), "-d", "txt", "-Fn").redirectErrorStream(true).start();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"));
              PrintWriter w = new PrintWriter(new File(out, "images.txt"), "UTF-8")) {
             for (String line; (line = r.readLine()) != null; ) if (line.startsWith("n")) w.println(line.substring(1));

@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Play the harness script in a throwaway copy of an app, without Steam or network, on a fixed fresh profile.
 # Usage: tests/run-game.sh APP LABEL [SEED] [COMBATS]
+# Environment: STS_JDK (default ./zulu8-jdk), STS_JRE (run on this JRE, not the one of the app),
+#   STS_CONTROLLERS=1 (also load the controller library; takes the focus, all other runs give it back),
+#   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$(pwd -P)
-[ $# -ge 2 ] || { sed -n '2,4p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
 app=$1 label=$2 seed=${3:-ARM64} floors=${4:-3}
 res=$app/Contents/Resources
 jdk=${STS_JDK:-$root/zulu8-jdk}
@@ -17,10 +20,10 @@ run=$root/work/runs/$label
 rm -rf "$run"
 mkdir -p "$run"/{game/preferences,home,tmp,out,classes}
 cp -c "$res/desktop-1.0.jar" "$run/game/"
-cp -Rc "$res/jre" "$run/game/jre"
+cp -Rc "${STS_JRE:-$res/jre}" "$run/game/jre"
 
 # a profile with a name, tutorials seen, silent audio and no uploads; NEOW_SKIP false starts the run on the map
-printf '1280\n720\n240\nfalse\nfalse\nfalse\n' > "$run/game/info.displayconfig"
+printf '1280\n720\n%s\nfalse\nfalse\nfalse\n' "${STS_FPS:-240}" > "$run/game/info.displayconfig"
 p=$run/game/preferences
 echo '{"DEFAULT_SLOT":"0","PROFILE_NAME":"Harness"}' > "$p/STSSaveSlots"
 echo '{"name":"Harness","alias":"harness"}' > "$p/STSPlayer"
@@ -31,12 +34,31 @@ echo '{"NEOW_SKIP":"false","NEOW_INTRO":"true","NO_FTUE":"true","COMBAT_TIP":"tr
 # -XDignore.symbol.file: lets javac see com.apple.eawt
 "$jdk/bin/javac" -nowarn -XDignore.symbol.file -cp "$run/game/desktop-1.0.jar" -d "$run/classes" tests/harness/Harness.java
 
+options=()
+window=hide
+if [ "${STS_BENCH:-}" = 1 ]; then
+  clang -Wall -Werror -O2 -o "$run/rusage" tests/bench/rusage.c
+  window=behind # macOS may slow down a hidden game
+  options+=("-Dharness.rusage=$run/rusage")
+fi
+if [ "${STS_CONTROLLERS:-}" = 1 ]; then
+  window=''
+  options+=(-Dharness.controllers=true)
+fi
 user_home=$HOME
 rc=0
-(cd "$run/game" && env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
+(cd "$run/game" && exec env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
   jre/bin/java -Xmx1G -Duser.home="$run/home" -Djava.io.tmpdir="$run/tmp" \
   -Dharness.out="$run/out" -Dharness.seed="$seed" -Dharness.floors="$floors" \
-  -cp "desktop-1.0.jar:$run/classes" Harness) > "$run/game.log" 2>&1 || rc=$?
+  ${options[@]+"${options[@]}"} -cp "desktop-1.0.jar:$run/classes" Harness) > "$run/game.log" 2>&1 &
+game=$!
+trap 'kill "$game" 2> /dev/null || true' EXIT
+if [ -n "$window" ]; then
+  clang -fobjc-arc -Wall -Werror -framework AppKit -o "$run/background" tests/harness/background.m
+  "$run/background" "$window" "$game" &
+fi
+wait "$game" || rc=$?
+trap - EXIT
 
 [ -f "$run/out/result.txt" ] || { echo "$label: no result (exit $rc); see $run/game.log" >&2; exit 1; }
 sed "s/^/$label: /" "$run/out/result.txt"
@@ -45,6 +67,7 @@ if grep -nE 'Exception|UnsatisfiedLinkError' "$run/game.log" >&2; then echo "$la
 arch=$(lipo -archs "$run/game/jre/bin/java")
 suffix=''; [ "$arch" = x86_64 ] && suffix=64
 controllers=libgdx-controllers-desktop$suffix
+# (only with STS_CONTROLLERS=1, and if the window had focus)
 if grep -q '^controllers NOT TESTED' "$run/out/result.txt"; then controllers=''; fi
 for lib in "libgdx$suffix" "libgdx-freetype$suffix" ${controllers:+"$controllers"} liblwjgl openal libsteamworks4j libsteam_api; do
   f=$(grep "^$run/tmp/.*/$lib\.dylib$" "$run/out/images.txt" | head -1 || true)
