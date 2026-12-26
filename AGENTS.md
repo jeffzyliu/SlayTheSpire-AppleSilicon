@@ -20,6 +20,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 - `components/NAME/`: one replaced part each. `build.sh` holds the pinned source and the build; `README.md` holds what one must know to change it.
 - `scripts/`: `lib.sh` (shared functions, the list of replaced files), `tools.sh` (pinned build tools), `build.sh`, `check.sh`.
 - `tests/`: the game harness, the Intel reference, the benchmark. See `tests/README.md`.
+- `docs/plan.md`: the steps, what is done, and what was agreed. Read it first, and update it with every step.
 - `docs/how-it-works.md`: how the app is put together, why each part is replaced, what stays Intel.
 - `docs/build-by-hand.md`: the same build as commands to type. It follows the scripts.
 - `work/`: everything that the scripts download or make. It is safe to delete, and git ignores it.
