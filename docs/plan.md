@@ -21,6 +21,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
 - [x] 8. The user installed the app in the real Steam folder and played for a longer time, with mods: it works, and sound and sharpness are normal. `./sts install` now keeps a mod launcher that is not the stock one.
 - [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 45% less processor energy than Intel at 60 fps.
+  The display was asleep, so repeat it with the screen unlocked before any optimisation. `tests/bench.sh` now insists on that.
 
 ## Next, in this order
 

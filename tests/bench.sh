@@ -7,7 +7,8 @@
 # Modes:   60fps        real-time play at a 60 fps cap: CPU use, energy, memory
 #          uncapped     as fast as it goes: frame times
 # Each game waits until the Mac is quiet, and is played again if the Mac is busy when it ends. STS_BENCH_BUSY=1 turns
-# this off. The setups alternate, so that the rest of the load hits all of them.
+# this off. The setups alternate, so that the rest of the load hits all of them. The screen must stay unlocked: with the
+# display asleep macOS shows no picture, and the numbers are not those of real play.
 rounds=${1:-4}
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
@@ -27,6 +28,14 @@ wait_for_quiet() {
   until quiet; do sleep 20; done
 }
 
+check_unlocked() {
+  # (no grep -q: it would end the pipe early)
+  ! ioreg -n Root -d1 | grep '"IOConsoleLocked" = Yes' > /dev/null || die "the screen is locked: unlock it and start again"
+}
+check_unlocked
+caffeinate -d -w $$ &
+caffeinate -u -t 1
+
 rm -rf work/runs/bench-*
 one() {  # SETUP MODE ROUND
   local app=$stock jre='' fps=60
@@ -36,6 +45,7 @@ one() {  # SETUP MODE ROUND
   wait_for_quiet
   STS_BENCH=1 STS_FPS=$fps STS_JRE=$jre tests/run-game.sh "$app" "$label" ARM64 3 > /dev/null
   tests/compare-runs.sh tests/reference/ARM64.jsonl "work/runs/$label/out/trace.jsonl" > /dev/null
+  check_unlocked
   quiet || { echo "$label: the Mac got busy, again"; one "$@"; return; }
   echo "$label done, load$(uptime | sed 's/.*load averages*://')"
 }

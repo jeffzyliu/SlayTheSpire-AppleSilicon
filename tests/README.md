@@ -9,6 +9,8 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
   it plays so fast.
 - The game window is hidden while it plays, so you can go on working. In a benchmark it stays behind your windows instead, because macOS may
   slow down a hidden game.
+- It needs a display that is awake. When the display has slept for a while, macOS lists no display modes, and LWJGL then ends the program, in
+  the stock app too.
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
   states: same cards, same damage, same rewards.
 
