@@ -60,8 +60,7 @@ need_autotools() {
     automake/automake-1.16.5:f01d58cd6d9d77fbdca9eb4bbd5ead1988228fdb73d6f7a201f5f8d6b118b469 \
     libtool/libtool-2.4.7:4f7f217f057ce655ff22559ad221a0fd8ef84ad1fc5fcb6990cecc333aa1635d; do
     name=$(basename "${spec%%:*}")
-    fetch "https://ftpmirror.gnu.org/gnu/${spec%%:*}.tar.xz" "${spec##*:}"
-    unpack "$fetched" "$src/$name"
+    fetch_source "$name" "https://ftpmirror.gnu.org/gnu/${spec%%:*}.tar.xz" "${spec##*:}"
     # the prefix g keeps GNU libtool from hiding Apple's libtool
     options=(--prefix="$prefix")
     case $name in libtool*) options+=(--program-prefix=g);; esac

@@ -5,12 +5,9 @@ source "$(dirname "$0")/../../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
 source scripts/tools.sh
 need_cmake
-openal=$src/openal
-fetch https://github.com/kcat/openal-soft/archive/refs/tags/1.25.2.zip \
-  47e22c066dffa2f65a1747272978344db845dcef9c7ee118449ec560a44adc8f openal-soft-1.25.2.zip
-unpack "$fetched" "$openal"
-# The newest macOS SDK marks audio callbacks as "nonblocking", and OpenAL Soft makes the lack of that mark an error
-replace_once "$openal/CMakeLists.txt" '-Werror=function-effects' '-Wno-function-effects'
+fetch_source openal-soft-1.25.2 https://github.com/kcat/openal-soft/archive/refs/tags/1.25.2.zip \
+  47e22c066dffa2f65a1747272978344db845dcef9c7ee118449ec560a44adc8f components/openal/patches/*.patch
+openal=$src/openal-soft-1.25.2
 cmake -S "$openal" -B "$openal/build" -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
   -DCMAKE_C_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-S \

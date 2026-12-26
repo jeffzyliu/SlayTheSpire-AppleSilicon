@@ -94,7 +94,7 @@ chmod +x "$hand/tools/autotools/bin/makeinfo"
 get https://github.com/libgdx/libgdx/archive/refs/tags/1.9.5.zip libgdx.zip \
   d373dcf84b56cc2d4bfc6d529570efcc2fdeb805af08cee5ddf245f374ef4dba
 unzip -q "$hand/downloads/libgdx.zip" -d "$hand/src"
-patch -d "$hand/src/libgdx-1.9.5" -p1 < components/libgdx/freetype-byte.patch
+for patch in components/libgdx/patches/*.patch; do patch -d "$hand/src/libgdx-1.9.5" -p1 -N -F0 < "$patch"; done
 for module in gdx extensions/gdx-freetype extensions/gdx-controllers/gdx-controllers-desktop; do
   jni=$hand/src/libgdx-1.9.5/$module/jni
   name=lib$(basename $module)
@@ -122,7 +122,7 @@ get https://github.com/LWJGL/lwjgl/archive/refs/tags/lwjgl2.9.2.zip lwjgl.zip \
   1d9bf08734517aab4138932fa1f53361aa605868f2dadee4fc8c41fb7aab8269
 unzip -q "$hand/downloads/lwjgl.zip" -d "$hand/src"
 lwjgl=$hand/src/lwjgl-lwjgl2.9.2
-patch -d "$lwjgl" -p1 < components/lwjgl/macos-arm64.patch
+for patch in components/lwjgl/patches/*.patch; do patch -d "$lwjgl" -p1 -N -F0 < "$patch"; done
 mkdir -p "$lwjgl/bin"
 (cd "$lwjgl" && ant generate-all headers)
 native=$lwjgl/src/native
@@ -148,8 +148,7 @@ get https://github.com/kcat/openal-soft/archive/refs/tags/1.25.2.zip openal.zip 
   47e22c066dffa2f65a1747272978344db845dcef9c7ee118449ec560a44adc8f
 unzip -q "$hand/downloads/openal.zip" -d "$hand/src"
 openal=$hand/src/openal-soft-1.25.2
-# a check that fails with the newest macOS SDK
-sed -i '' 's/-Werror=function-effects/-Wno-function-effects/' "$openal/CMakeLists.txt"
+for patch in components/openal/patches/*.patch; do patch -d "$openal" -p1 -N -F0 < "$patch"; done
 "$cmake" -S "$openal" -B "$openal/build" -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
   -DCMAKE_C_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-S \
@@ -204,8 +203,6 @@ cp "$steam_api" "$sw/sdk/redistributable_bin/osx/"
 (cd "$sw" && maven compile &&
   maven -pl jnigen org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile="$sw/jnigen.cp")
 (cd "$sw/java-wrapper" && java -cp "$(cat "$sw/jnigen.cp"):$sw/jnigen/target/classes" com.codedisaster.steamworks.jnigen.JNICodeGenerator)
-# pointers are cast to a 32-bit type; make that 64-bit
-LC_ALL=C sed -i '' 's/(intp)/(jlong)(intptr_t)/g' "$sw"/java-wrapper/src/main/native/*.cpp
 cp components/steamworks4j/build-osx-arm64.lua "$sw/build-natives/"
 (cd "$sw/build-natives" && premake5 --file=build-osx-arm64.lua xcode4 &&
   xcodebuild -project steamworks4j-arm64.xcodeproj -configuration ReleaseDLL)
@@ -249,9 +246,8 @@ for version in 4.5.1 5.8.0 5.14.0; do unzip -q "$hand/downloads/jna-$version.zip
 native=$hand/src/jna-4.5.1/native
 rm -r "$native/libffi"
 mv "$hand/src/jna-5.14.0/native/libffi" "$native/libffi"
-# build for macOS 11, and only the library, not its tests
-sed -e 's/^MACOSX_DEPLOYMENT_TARGET=10\.3/MACOSX_DEPLOYMENT_TARGET=11.0/' -e 's/^all: .*/all: $(LIBRARY)/' \
-  "$hand/src/jna-5.8.0/native/Makefile" > "$native/Makefile"
+for patch in components/jna/patches/*.patch; do patch -d "$hand/src/jna-5.8.0" -p1 -N -F0 < "$patch"; done
+cp "$hand/src/jna-5.8.0/native/Makefile" "$native/Makefile"
 (cd "$hand/src/jna-4.5.1" && gcc_cv_as_cfi_pseudo_op=no LIBTOOLIZE=glibtoolize MACOSX_DEPLOYMENT_TARGET=11.0 ant -Ddebug=false native)
 mkdir -p "$hand/game/com/sun/jna/darwin"
 cp "$hand/src/jna-4.5.1/build/native-darwin/libjnidispatch.jnilib" "$hand/game/com/sun/jna/darwin/"

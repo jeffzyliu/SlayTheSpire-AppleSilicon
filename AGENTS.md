@@ -18,7 +18,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 
 ## Layout
 
-- `components/NAME/`: one replaced part each. `build.sh` holds the pinned source and the build; `README.md` holds what one must know to change it.
+- `components/NAME/`: one replaced part each. `build.sh` holds the pinned source and the build; `patches/` holds the changes to that source; `README.md` holds what one must know to change it.
 - `scripts/`: `lib.sh` (shared functions, the list of replaced files), `tools.sh` (pinned build tools), `build.sh`, `check.sh`.
 - `tests/`: the game harness, the Intel reference, the benchmark. See `tests/README.md`.
 - `docs/plan.md`: the steps, what is done, and what was agreed. Read it first, and update it with every step.
@@ -36,7 +36,7 @@ The user provides these files in the root. Git ignores them. Nobody may publish 
 1. Work in the order of the agreed plan. After each step, stop: the user discusses, reviews and approves it.
 2. If a better way exists, say so. If the user's plan seems wrong, say so and give the reason.
 3. Never write to the stock app, the Steam folder or the user's saves. The game keeps its saves inside the `.app`, so never delete or overwrite an app that someone has played.
-4. Pin every download to a version and a checksum. Do not change upstream code by hand: put a patch or a checked edit in `build.sh`.
+4. Pin every download to a version and a checksum. Do not change upstream code by hand: put a patch in `components/NAME/patches/`, one purpose per file, with the reason at its top. Only a file that the build generates may be edited in `build.sh`, with a check that the edit matched.
 5. A failed command stops the build. Do not ignore an exit status.
 6. After a change to a component, run `./sts build` and `./sts test`. Say what was not tested.
 7. After a change to `scripts/` or `components/`, make the same change in `docs/build-by-hand.md`, and run `tests/check-manual.sh --run`. It runs the commands of that document.

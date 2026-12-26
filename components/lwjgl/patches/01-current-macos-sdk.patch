@@ -1,0 +1,63 @@
+What current macOS SDKs no longer have: jawt_md.h in the JavaVM framework, the struct that Java 6 had in it, CGDisplayBitsPerPixel (every
+Mac screen has 32 bits now), and performSelector with a number as its argument.
+
+The resolution call changes behaviour too. It now runs in both cases, because a library built with a current SDK gets the full Retina
+resolution by default, and the game expects what it asked for.
+
+--- a/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c
++++ b/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c
+@@ -39,11 +39,7 @@
+  */
+ 
+ #include <jni.h>
+-#ifdef __MACH__
+-#include <JavaVM/jawt_md.h>
+-#else
+ #include <jawt_md.h>
+-#endif
+ #include "org_lwjgl_opengl_AWTSurfaceLock.h"
+ #include "awt_tools.h"
+ #include "common_tools.h"
+--- a/src/native/macosx/context.h
++++ b/src/native/macosx/context.h
+@@ -50,6 +50,11 @@
+ #include "common_tools.h"
+ #include <jawt_md.h>
+ 
++// Java 6 had this in jawt_md.h
++typedef struct {
++	NSView *cocoaViewRef;
++} JAWT_MacOSXDrawingSurfaceInfo;
++
+ enum {
+ 	NSControlLeftKeyMask =      0x0001,
+ 	NSControlRightKeyMask =     0x2000,
+--- a/src/native/macosx/context.m
++++ b/src/native/macosx/context.m
+@@ -102,9 +102,9 @@ NSOpenGLPixelFormat *choosePixelFormat(JNIEnv *env, jobject pixel_format, bool g
+ 			else if(CFStringCompare(pixEnc, CFSTR(IO8BitIndexedPixels), kCFCompareCaseInsensitive) == kCFCompareEqualTo)
+ 				bpp = 8;
+ 			else
+-				bpp = CGDisplayBitsPerPixel(kCGDirectMainDisplay);
++				bpp = 32;
+ 		} else {
+-			bpp = CGDisplayBitsPerPixel(kCGDirectMainDisplay);
++			bpp = 32;
+ 		}
+ 	}
+ 	else
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -77,10 +77,8 @@ static NSUInteger lastModifierFlags = 0;
+     // Inform the view of its parent window info;
+ 	[window_info->view setParent:window_info];
+ 	
+-	if (window_info->enableHighDPI) {
+-		// call method using runtime selector as its a 10.7+ api and allows compiling on older SDK's
+-		[window_info->view performSelector:NSSelectorFromString(@"setWantsBestResolutionOpenGLSurface:") withObject:YES];
+-	}
++	// always set it: a library that is built with a current SDK gets YES by default
++	[window_info->view setWantsBestResolutionOpenGLSurface:window_info->enableHighDPI];
+ 	
+ 	// set nsapp delegate for catching app quit events
+ 	[NSApp setDelegate:window_info->view];

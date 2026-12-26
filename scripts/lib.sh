@@ -13,6 +13,7 @@ tool_jars=(mts-launcher.jar mod-uploader.jar)
 game_libraries=(libgdx.dylib libgdx-freetype.dylib libgdx-controllers-desktop.dylib liblwjgl.dylib openal.dylib
   libsteamworks4j.dylib libjinput-osx.jnilib com/sun/jna/darwin/libjnidispatch.jnilib darwin/libdiscord-rpc.dylib)
 tool_libraries=(libsteamworks4j.dylib libsteam_api.dylib)  # in each of the tool_jars
+mac_flags=(-arch arm64 -mmacosx-version-min=11.0) # for clang
 stock_hashes=$root/tests/reference/stock-2.3.4.sha256
 stock_functions=$root/tests/reference/stock-2.3.4.functions # lines "JAR LIBRARY" and "JAR LIBRARY FUNCTION"
 
@@ -53,10 +54,15 @@ unpack() {
   fi
 }
 
-# replace_once FILE OLD NEW: change the only line that contains OLD
-replace_once() {
-  [ "$(LC_ALL=C grep -cF -- "$2" "$1")" = 1 ] || die "$1: expected exactly one line with '$2'"
-  OLD=$2 NEW=$3 perl -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/' "$1"
+# fetch_source NAME URL SHA [PATCH...]: download a source, unpack it into $src/NAME, and apply the patches in this order
+fetch_source() {
+  local name=$1 url=$2 sha=$3 extension=${2##*.} patch
+  case $url in *.tar.*) extension=tar.$extension;; esac
+  shift 3
+  fetch "$url" "$sha" "$name.$extension"
+  unpack "$fetched" "$src/$name"
+  # -F0: the lines around a change must match exactly; -N: do not ask whether to undo a patch that is already there
+  for patch in "$@"; do patch -d "$src/$name" -p1 -N -F0 < "$patch" || die "$patch does not fit $name"; done
 }
 
 # native_exports ARCH FILE: the functions that Java (or LWJGL for OpenAL, or JNA for Discord) looks up by name

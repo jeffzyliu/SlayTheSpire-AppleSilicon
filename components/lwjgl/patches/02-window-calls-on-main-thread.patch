@@ -1,32 +1,12 @@
-diff --git a/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c b/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c
-index ebb5dacd..53f3442b 100644
---- a/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c
-+++ b/src/native/common/org_lwjgl_opengl_AWTSurfaceLock.c
-@@ -39,11 +39,7 @@
-  */
- 
- #include <jni.h>
--#ifdef __MACH__
--#include <JavaVM/jawt_md.h>
--#else
- #include <jawt_md.h>
--#endif
- #include "org_lwjgl_opengl_AWTSurfaceLock.h"
- #include "awt_tools.h"
- #include "common_tools.h"
-diff --git a/src/native/macosx/context.h b/src/native/macosx/context.h
-index 2753d3e5..01be374f 100644
+Change the window, and its link to OpenGL, on the main thread. LWJGL does it on the game's thread, and current macOS often ends the program
+for that. tests/test-window.sh shows it.
+
 --- a/src/native/macosx/context.h
 +++ b/src/native/macosx/context.h
-@@ -50,6 +50,17 @@
- #include "common_tools.h"
- #include <jawt_md.h>
+@@ -55,6 +55,12 @@ typedef struct {
+ 	NSView *cocoaViewRef;
+ } JAWT_MacOSXDrawingSurfaceInfo;
  
-+// Java 6 had this in jawt_md.h
-+typedef struct {
-+	NSView *cocoaViewRef;
-+} JAWT_MacOSXDrawingSurfaceInfo;
-+
 +// Current macOS stops the program if these parts of AppKit are used on another thread
 +static inline void onMainThread(void (^block)(void)) {
 +	if ([NSThread isMainThread]) block();
@@ -36,40 +16,9 @@ index 2753d3e5..01be374f 100644
  enum {
  	NSControlLeftKeyMask =      0x0001,
  	NSControlRightKeyMask =     0x2000,
-diff --git a/src/native/macosx/context.m b/src/native/macosx/context.m
-index 1bc8c359..a55b4aec 100644
---- a/src/native/macosx/context.m
-+++ b/src/native/macosx/context.m
-@@ -102,9 +102,9 @@ NSOpenGLPixelFormat *choosePixelFormat(JNIEnv *env, jobject pixel_format, bool g
- 			else if(CFStringCompare(pixEnc, CFSTR(IO8BitIndexedPixels), kCFCompareCaseInsensitive) == kCFCompareEqualTo)
- 				bpp = 8;
- 			else
--				bpp = CGDisplayBitsPerPixel(kCGDirectMainDisplay);
-+				bpp = 32;
- 		} else {
--			bpp = CGDisplayBitsPerPixel(kCGDirectMainDisplay);
-+			bpp = 32;
- 		}
- 	}
- 	else
-diff --git a/src/native/macosx/org_lwjgl_opengl_Display.m b/src/native/macosx/org_lwjgl_opengl_Display.m
-index 35d0afd6..abcfd4a7 100644
 --- a/src/native/macosx/org_lwjgl_opengl_Display.m
 +++ b/src/native/macosx/org_lwjgl_opengl_Display.m
-@@ -77,10 +77,8 @@ static NSUInteger lastModifierFlags = 0;
-     // Inform the view of its parent window info;
- 	[window_info->view setParent:window_info];
- 	
--	if (window_info->enableHighDPI) {
--		// call method using runtime selector as its a 10.7+ api and allows compiling on older SDK's
--		[window_info->view performSelector:NSSelectorFromString(@"setWantsBestResolutionOpenGLSurface:") withObject:YES];
--	}
-+	// always set it: a library that is built with a current SDK gets YES by default
-+	[window_info->view setWantsBestResolutionOpenGLSurface:window_info->enableHighDPI];
- 	
- 	// set nsapp delegate for catching app quit events
- 	[NSApp setDelegate:window_info->view];
-@@ -593,8 +591,10 @@ JNIEXPORT jboolean JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nIsFocused(JNIEnv
+@@ -591,8 +591,10 @@ JNIEXPORT jboolean JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nIsFocused(JNIEnv
  JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nResizeWindow(JNIEnv *env, jobject this, jobject window_handle, jint x, jint y, jint width, jint height) {
  	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
  	window_info->display_rect = NSMakeRect(x, y, width, height);
@@ -82,7 +31,7 @@ index 35d0afd6..abcfd4a7 100644
  }
  
  JNIEXPORT jboolean JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nWasResized(JNIEnv *env, jobject this, jobject window_handle) {
-@@ -618,6 +618,7 @@ JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetHeight(JNIEnv *en
+@@ -616,6 +618,7 @@ JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetHeight(JNIEnv *en
  
  JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nSetResizable(JNIEnv *env, jobject this, jobject window_handle, jboolean resizable) {
  	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
@@ -90,7 +39,7 @@ index 35d0afd6..abcfd4a7 100644
  	NSUInteger style_mask = [window_info->window styleMask];
  	if (resizable == true) {
  		style_mask |= NSResizableWindowMask;
-@@ -643,6 +644,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nSetResizable(JNIEnv
+@@ -641,6 +644,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nSetResizable(JNIEnv
  			[window_info->window setCollectionBehavior:NSWindowCollectionBehaviorDefault];
  		}
  	}
@@ -98,8 +47,6 @@ index 35d0afd6..abcfd4a7 100644
  }
  
  JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetX(JNIEnv *env, jobject this, jobject window_handle) {
-diff --git a/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m b/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
-index 20cd7a5d..b10c3c37 100644
 --- a/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
 +++ b/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
 @@ -132,7 +132,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXContextImplementation_nUpdate

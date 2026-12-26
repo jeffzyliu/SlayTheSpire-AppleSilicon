@@ -11,7 +11,8 @@ solution "steamworks4j-arm64"
 		"../sdk/public/steam"
 	}
 
-	defines { "NDEBUG", "MACOSX" }
+	-- X64BITS: without it, the headers of SDK 1.39 cut pointers to 32 bits on arm64
+	defines { "NDEBUG", "MACOSX", "X64BITS" }
 	optimize "On"
 	-- -S: no debug information, which holds local paths
 	linkoptions { "-Wl,-S", "-framework CoreFoundation", "--target=aarch64-apple-macos11.0" }
