@@ -8,10 +8,13 @@ of four runs, with the lowest and highest in brackets. All native libraries of t
 - `intel-zulu` is the stock app on the Java version of the arm64 app. It is about as slow as the stock app, so the gain comes from Rosetta's
   absence and not from the newer Java.
 
+The screen was locked and the display asleep during all runs, for all three setups. The numbers can differ from real play, so compare only
+the columns.
+
 What it does not show: the energy of the graphics chip and the screen, long sessions, mods, larger windows. The harness adds its own frame
 pacing, so compare the columns, not single values with the real game.
 
-A first benchmark, one day earlier, used prebuilt LWJGL and OpenAL libraries, on a busier Mac. At the cap, the arm64 app needed 41% less energy
+A first benchmark, one day earlier, used prebuilt LWJGL and OpenAL libraries, on a busier Mac with the display on. At the cap, the arm64 app needed 41% less energy
 and 35% less processor time than Intel. Its own processor time was 21.5% (21.1-22.8) of a core, against 23.2% (22.8-24.3) now. Whether the
 libraries or the conditions cause this is not known.
 
