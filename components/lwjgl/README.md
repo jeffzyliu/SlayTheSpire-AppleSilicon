@@ -8,4 +8,4 @@ runs, and this one in none.
 
 The idea comes from `https://github.com/shadowfacts/lwjgl2-arm64`, which patches the development version after 2.9.3 and also changes Java code.
 
-Not tested: how sharp the window looks on a Retina screen, and real keyboard and mouse input.
+The game never asks for the full Retina resolution, on Intel neither: it leaves `useHDPI` of libGDX off. macOS then enlarges the picture.
