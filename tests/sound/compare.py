@@ -1,0 +1,69 @@
+"""Compare two recordings of the same scripted game: loudness, level over time and tone. They cannot match sample by sample,
+because sounds start on real time and the two OpenAL versions mix differently. Usage: compare.py STOCK.wav APP.wav"""
+import array, cmath, math, struct, sys
+
+
+def read(path):
+    data = open(path, "rb").read()
+    fmt = data.index(b"fmt ")
+    kind, channels, rate = struct.unpack("<HHI", data[fmt + 8:fmt + 16])
+    bits = struct.unpack("<H", data[fmt + 22:fmt + 24])[0]
+    if kind == 0xFFFE:
+        kind = struct.unpack("<H", data[fmt + 32:fmt + 34])[0]
+    body = data[data.index(b"data", fmt) + 8:]
+    code, scale = {(1, 16): ("h", 32768.0), (3, 32): ("f", 1.0), (1, 32): ("i", 2147483648.0)}[(kind, bits)]
+    samples = array.array(code)
+    samples.frombytes(body[:len(body) // (bits // 8 * channels) * (bits // 8 * channels)])
+    return rate, [sum(samples[i:i + channels]) / channels / scale for i in range(0, len(samples), channels)]
+
+
+def fft(x):
+    n = len(x)
+    if n == 1:
+        return x
+    even, odd = fft(x[::2]), fft(x[1::2])
+    turn = [cmath.exp(-2j * math.pi * k / n) * odd[k] for k in range(n // 2)]
+    return [even[k] + turn[k] for k in range(n // 2)] + [even[k] - turn[k] for k in range(n // 2)]
+
+
+def db(power):
+    return 10 * math.log10(power + 1e-12)
+
+
+def describe(path):
+    rate, x = read(path)
+    seconds = len(x) / rate
+    level = db(sum(v * v for v in x) / max(len(x), 1))
+    size, edges = 4096, (0, 150, 400, 1000, 2500, 6000, 16000)
+    bands = [0.0] * (len(edges) - 1)
+    for start in range(0, len(x) - size, size * 6):
+        spectrum = fft([x[start + i] * (0.5 - 0.5 * math.cos(2 * math.pi * i / size)) for i in range(size)])
+        for k in range(1, size // 2):
+            for b in range(len(bands)):
+                if edges[b] <= k * rate / size < edges[b + 1]:
+                    bands[b] += abs(spectrum[k]) ** 2
+    total = sum(bands) or 1
+    silent = sum(max(map(abs, x[i:i + rate // 2]), default=0) < 1e-4 for i in range(0, len(x), rate // 2)) / max(1, len(x) // (rate // 2))
+    clipped = sum(abs(v) > 0.999 for v in x)
+    return {"seconds": seconds, "level dB": level, "peak": max(map(abs, x), default=0), "silent part": silent,
+            "clipped samples": clipped, "tone dB": [db(b / total) for b in bands]}
+
+
+stock, app = describe(sys.argv[1]), describe(sys.argv[2])
+for key in stock:
+    show = lambda v: " ".join("%.1f" % i for i in v) if isinstance(v, list) else "%.3g" % v
+    print("%-16s stock %-40s app %s" % (key, show(stock[key]), show(app[key])))
+problems = []
+if stock["level dB"] < -60:
+    problems.append("the stock recording is silent, so there is nothing to compare")
+if not 0.8 < app["seconds"] / stock["seconds"] < 1.25:
+    problems.append("one recording is much longer")
+if abs(stock["level dB"] - app["level dB"]) > 3:
+    problems.append("the loudness differs by more than 3 dB")
+if abs(stock["silent part"] - app["silent part"]) > 0.1:
+    problems.append("one recording has more silence")
+if any(max(s, a) > -30 and abs(s - a) > 4 for s, a in zip(stock["tone dB"], app["tone dB"])):
+    problems.append("the tone differs by more than 4 dB in a band")
+if app["clipped samples"] > stock["clipped samples"] + 0.001 * 44100 * app["seconds"]:
+    problems.append("the app distorts loud sounds")
+sys.exit("DIFFERENT: " + "; ".join(problems) if problems else 0)

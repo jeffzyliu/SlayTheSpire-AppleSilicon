@@ -13,7 +13,8 @@ The Java code is the same on every processor. Only the native parts are replaced
 | launcher | `Contents/MacOS/SlayTheSpire` | `launcher` |
 | Java runtime | `Contents/Resources/jre` | `java` |
 | `libgdx`, `libgdx-freetype`, `libgdx-controllers-desktop` | `desktop-1.0.jar` | `libgdx` |
-| `liblwjgl`, `openal` | `desktop-1.0.jar` | `lwjgl` |
+| `liblwjgl` | `desktop-1.0.jar` | `lwjgl` |
+| `openal` | `desktop-1.0.jar` | `openal` |
 | `libsteamworks4j` | `desktop-1.0.jar` and `mts-launcher.jar` | `steamworks4j` |
 | `libsteam_api` | `mts-launcher.jar` (the one in `desktop-1.0.jar` already has arm64 code) | `steamworks4j` |
 | `libjinput-osx` | `desktop-1.0.jar` | `jinput` |

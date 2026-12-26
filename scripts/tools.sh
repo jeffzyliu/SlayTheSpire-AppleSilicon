@@ -41,6 +41,13 @@ need_premake() {
   export PATH=$tools/premake-5.0.0-beta7:$PATH
 }
 
+need_cmake() {
+  fetch https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz \
+    55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778
+  install_tool "$fetched" cmake-4.5.2
+  export PATH=$tools/cmake-4.5.2/CMake.app/Contents/bin:$PATH
+}
+
 # GNU autotools for libffi (in JNA): macOS has none, and Apple's m4 is too old. Each one is built with those before it.
 need_autotools() {
   local prefix=$tools/autotools spec name options

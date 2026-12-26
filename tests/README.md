@@ -12,7 +12,11 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
   states: same cards, same damage, same rewards.
 
-Not covered: Steam features, mods, sound (it is loaded but silent), real input, a real game controller, long runs. `STS_CONTROLLERS=1` loads the
+`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
+`test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Run both after a change to `lwjgl` or
+`openal`. The window of the second one is visible and takes the focus.
+
+Not covered: Steam features, mods, real loudspeakers, real input, a real game controller, long runs. `STS_CONTROLLERS=1` loads the
 controller library, but the window must then have the focus.
 
 `bench.sh` plays the same script at a 60 fps cap (energy, processor time, memory) and without a cap (frame times), with the arm64 app, the

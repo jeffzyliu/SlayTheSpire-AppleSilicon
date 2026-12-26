@@ -115,16 +115,52 @@ for name in libgdx libgdx-freetype libgdx-controllers-desktop; do check_library 
 
 ## 4. LWJGL and OpenAL
 
-These are prebuilt files by a third party. See `components/lwjgl/README.md`.
+LWJGL 2.9.2. Its own Ant file writes C sources from Java; the compiler command replaces its part for old versions of Xcode:
 
 ```bash
-lwjgl=https://raw.githubusercontent.com/ankleBowl/m1-multimc-hack-1.8/3ce8d234dc44d68597bf5a4d1e2873613b54fde2/lwjglnatives
-get $lwjgl/liblwjgl.dylib liblwjgl.dylib 635418fde4ca91fd7b19f381fabf70a0b26bd82cd804143b47dcd7a7d71c3919
-get $lwjgl/libopenal.dylib openal.dylib c6f9fef7c547e46991b03edee34ba56a5cc83659cd88faae7b089d8a78556a29
-cp "$hand/downloads/liblwjgl.dylib" "$hand/downloads/openal.dylib" "$hand/game/"
+get https://github.com/LWJGL/lwjgl/archive/refs/tags/lwjgl2.9.2.zip lwjgl.zip \
+  1d9bf08734517aab4138932fa1f53361aa605868f2dadee4fc8c41fb7aab8269
+unzip -q "$hand/downloads/lwjgl.zip" -d "$hand/src"
+lwjgl=$hand/src/lwjgl-lwjgl2.9.2
+patch -d "$lwjgl" -p1 < components/lwjgl/macos-arm64.patch
+mkdir -p "$lwjgl/bin"
+(cd "$lwjgl" && ant generate-all headers)
+native=$lwjgl/src/native
+clang -ObjC -O2 -w -dynamiclib -arch arm64 -mmacosx-version-min=11.0 -ffile-prefix-map="$lwjgl/=" \
+  -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" -I"$native/common" -I"$native/common/opengl" -I"$native/macosx" \
+  "$native"/macosx/*.[cm] "$native"/common/*.c "$native"/common/opengl/*.c "$native"/generated/{openal,opencl,opengl}/*.c \
+  -framework Foundation -framework AppKit -framework Carbon -framework OpenGL -framework QuartzCore \
+  -L"$JAVA_HOME/jre/lib" -ljawt \
+  -install_name @rpath/liblwjgl.dylib -Wl,-S,-x -o "$hand/game/liblwjgl.dylib"
 check_library "$hand/game/liblwjgl.dylib" desktop-1.0.jar liblwjgl.dylib
+```
+
+Check: it says 2359 functions.
+
+OpenAL Soft 1.25.2, with CMake:
+
+```bash
+get https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz cmake.tar.gz \
+  55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778
+tar -xf "$hand/downloads/cmake.tar.gz" -C "$hand/tools"
+cmake=$hand/tools/cmake-4.5.2-macos-universal/CMake.app/Contents/bin/cmake
+get https://github.com/kcat/openal-soft/archive/refs/tags/1.25.2.zip openal.zip \
+  47e22c066dffa2f65a1747272978344db845dcef9c7ee118449ec560a44adc8f
+unzip -q "$hand/downloads/openal.zip" -d "$hand/src"
+openal=$hand/src/openal-soft-1.25.2
+# a check that fails with the newest macOS SDK
+sed -i '' 's/-Werror=function-effects/-Wno-function-effects/' "$openal/CMakeLists.txt"
+"$cmake" -S "$openal" -B "$openal/build" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+  -DCMAKE_C_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$openal/=" -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-S \
+  -DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON -DCMAKE_INSTALL_NAME_DIR=@rpath \
+  -DALSOFT_REQUIRE_COREAUDIO=ON -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_INSTALL=OFF
+"$cmake" --build "$openal/build" -j 8
+cp "$openal/build/libopenal.dylib" "$hand/game/openal.dylib"
 check_library "$hand/game/openal.dylib" desktop-1.0.jar openal.dylib
 ```
+
+Check: it says 150 functions.
 
 ## 5. steamworks4j for the game
 

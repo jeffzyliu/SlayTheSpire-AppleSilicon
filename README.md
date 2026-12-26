@@ -30,7 +30,6 @@ To play, open the game's folder in Steam (Manage > Browse local files), rename `
 
 - The Steam build of the game does not use Discord, so the Discord library is not rebuilt.
 - Game controllers are supported but not tested.
-- LWJGL and OpenAL are not compiled in this project yet. They are someone else's build, not audited and without a license.
 - The mod uploader (a tool for mod authors) and ModTheSpire's `--imgui` option do not work.
 - Borderless windowed mode still works terribly on Mac. [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes it.
 

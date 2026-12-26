@@ -3,9 +3,10 @@
 # Usage: tests/run-game.sh APP LABEL [SEED] [COMBATS]
 # Environment: STS_JRE (run on this JRE, not the one of the app),
 #   STS_CONTROLLERS=1 (also load the controller library; takes the focus, all other runs give it back),
+#   STS_SOUND=1 (write the sound to out/sound.wav, at full volume; nothing is audible),
 #   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
-[ $# -ge 2 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,8p' "$0" >&2; exit 2; }
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
@@ -44,6 +45,11 @@ fi
 if [ "${STS_CONTROLLERS:-}" = 1 ]; then
   window=''
   options+=(-Dharness.controllers=true)
+fi
+if [ "${STS_SOUND:-}" = 1 ]; then
+  sed -i '' 's/"Master Volume":"0.0"/"Master Volume":"1.0"/' "$p/STSSound"
+  printf '[general]\nfrequency = 44100\n[wave]\nfile = %s\n' "$run/out/sound.wav" > "$run/alsoft.conf"
+  export ALSOFT_DRIVERS=wave ALSOFT_CONF=$run/alsoft.conf
 fi
 user_home=$HOME
 rc=0
