@@ -1,6 +1,7 @@
 # JNA 4.5.1
 
-Lets Java call C libraries. Only the Discord integration uses it, and the Steam build of the game never starts that.
+Lets Java call C libraries. In the game, only the Discord integration uses it, and the Steam build never starts that. Mods use it too: the
+user's borderless fullscreen mod calls AppKit through it.
 
 - The Java half in the game jar accepts only a native half of exactly its own version, so a newer JNA does not fit.
 - JNA 4.5.1 came out before Apple Silicon. Its libffi (the part that makes the calls) is replaced with version 3.4.4, from JNA 5.14.0. Its
