@@ -1,50 +1,54 @@
 # Benchmark: arm64 against Intel
 
-`./sts bench 4` on 25 December 2026: Apple M4 Pro, macOS 27.0, on mains power, 1280 × 720 window, 3 scripted combats. Each value is the median
-of four runs, with the lowest and highest in brackets. The arm64 app still had the prebuilt LWJGL and OpenAL.
+`./sts bench 4` on 26 December 2026: Apple M4 Pro, macOS 27.0, on mains power, 1280 × 720 window, 3 scripted combats. Each value is the median
+of four runs, with the lowest and highest in brackets. All native libraries of the arm64 app are built by this project.
 
-- At a 60 fps cap, the arm64 app needs 41% less processor energy and 35% less processor time. It needs 19% less memory and half the energy to start.
-- Its slowest 1% of frames are better: 46 fps against 36 at the cap, and 113 against 53 without one.
+- At a 60 fps cap, the arm64 app needs 45% less processor energy and 28% less processor time. It needs 19% less memory and half the energy to start.
+- Its slowest 1% of frames are better: 56 fps against 41 at the cap, and 130 against 58 without one. Without a cap it draws 63% more frames per second.
 - `intel-zulu` is the stock app on the Java version of the arm64 app. It is about as slow as the stock app, so the gain comes from Rosetta's
   absence and not from the newer Java.
 
-What it does not show: the energy of the graphics chip and the screen, long sessions, mods, larger windows. The average frame rate without a cap
-varies a lot between runs. The harness adds its own frame pacing, so compare the columns, not single values with the real game.
+What it does not show: the energy of the graphics chip and the screen, long sessions, mods, larger windows. The harness adds its own frame
+pacing, so compare the columns, not single values with the real game.
+
+A first benchmark, one day earlier, used prebuilt LWJGL and OpenAL libraries, on a busier Mac. At the cap, the arm64 app needed 41% less energy
+and 35% less processor time than Intel. Its own processor time was 21.5% (21.1-22.8) of a core, against 23.2% (22.8-24.3) now. Whether the
+libraries or the conditions cause this is not known.
 
 ```
 60fps (arm64 x4, intel x4, intel-zulu x4)
                                                  arm64                     intel                intel-zulu
-run, seconds                          54.9 (54.8-54.9)          55.3 (55.2-55.3)          55.3 (55.2-55.3)
-CPU, % of one core                    21.5 (21.1-22.8)          33.2 (32.0-36.1)          32.7 (31.9-34.4)
-CPU power, watts                         0.5 (0.5-0.5)             0.9 (0.9-1.0)             0.9 (0.8-0.9)
-CPU energy, joules                    29.3 (28.4-29.6)          49.3 (47.7-52.6)          48.3 (44.3-49.0)
-startup CPU, seconds                     4.7 (4.7-5.0)             8.7 (8.0-9.3)             9.2 (8.9-9.8)
-startup energy, joules                17.4 (16.8-18.4)          34.0 (33.1-34.8)          34.5 (27.6-34.6)
-memory at end, MB               1707.7 (1681.3-1738.0)    2126.7 (2107.2-2138.2)    2153.2 (2137.2-2160.3)
-peak memory, MB                 1722.5 (1697.2-1754.1)    2126.7 (2110.0-2138.2)    2155.0 (2137.2-2160.3)
-combat fps, average                   60.0 (59.9-60.0)          59.9 (59.9-59.9)          59.9 (59.9-60.0)
-combat fps, 1% low                    45.9 (42.3-46.9)          35.5 (34.2-36.1)          35.6 (33.9-37.3)
-frame ms, median                      16.8 (16.7-16.8)          16.8 (16.7-16.9)          16.8 (16.7-16.8)
-frame ms, 99th percentile             20.9 (20.0-21.7)          22.7 (22.6-23.0)          21.4 (18.8-23.0)
-frame ms, worst                       29.6 (23.0-32.0)          63.4 (58.5-66.8)          69.9 (51.4-73.2)
-frames over 20 ms                    72.5 (31.0-112.0)        120.5 (91.0-138.0)         86.0 (26.0-168.0)
-frames over 33.3 ms                      0.0 (0.0-0.0)             4.5 (4.0-6.0)             6.0 (4.0-7.0)
+run, seconds                          54.9 (54.8-54.9)          55.2 (55.2-55.2)          55.2 (55.2-55.2)
+CPU, % of one core                    23.2 (22.8-24.3)          32.3 (31.1-32.6)          32.3 (31.4-32.4)
+CPU power, watts                         0.4 (0.4-0.5)             0.8 (0.8-0.8)             0.8 (0.7-0.8)
+CPU energy, joules                    24.2 (22.7-26.0)          44.2 (44.1-46.4)          44.7 (40.6-46.9)
+startup CPU, seconds                     4.7 (4.7-4.8)             8.2 (8.0-8.8)             8.3 (8.1-8.3)
+startup energy, joules                18.1 (17.9-18.5)          35.3 (34.7-38.3)          35.4 (34.5-36.7)
+memory at end, MB               1731.1 (1726.1-1748.5)    2134.7 (2098.4-2148.0)    2124.4 (2116.8-2142.9)
+peak memory, MB                 1748.4 (1739.9-1759.9)    2135.2 (2098.4-2148.4)    2124.9 (2116.8-2142.9)
+combat fps, average                   60.0 (60.0-60.0)          59.9 (59.9-60.0)          59.9 (59.9-60.0)
+combat fps, 1% low                    55.6 (52.6-55.9)          41.2 (40.4-43.6)          41.4 (40.2-42.5)
+frame ms, median                      16.9 (16.8-16.9)          16.9 (16.8-16.9)          16.9 (16.9-16.9)
+frame ms, 99th percentile             17.4 (17.4-17.9)          17.6 (17.5-17.6)          17.6 (17.5-17.6)
+frame ms, worst                       28.9 (25.3-31.3)          61.4 (53.5-67.6)          57.8 (56.1-61.4)
+frames over 20 ms                        1.5 (1.0-3.0)           11.0 (9.0-12.0)          11.5 (11.0-16.0)
+frames over 33.3 ms                      0.0 (0.0-0.0)             4.0 (3.0-5.0)             4.0 (2.0-4.0)
 
 uncapped (arm64 x4, intel x4, intel-zulu x4)
                                                  arm64                     intel                intel-zulu
-run, seconds                             6.0 (4.4-6.9)           10.2 (7.3-13.2)           12.3 (7.7-13.1)
-CPU, % of one core                 120.6 (103.7-148.0)       127.7 (102.5-158.9)       109.4 (104.6-146.2)
-CPU power, watts                         5.3 (4.5-7.2)             5.6 (4.2-7.9)             4.8 (4.5-7.2)
-CPU energy, joules                    31.1 (30.5-31.9)          56.6 (54.3-58.6)          57.8 (55.4-61.4)
-startup CPU, seconds                     4.1 (4.0-4.1)             7.7 (7.2-7.8)             7.9 (7.3-8.2)
-startup energy, joules                16.9 (16.8-17.1)          33.4 (32.4-34.1)          34.5 (34.0-34.9)
-memory at end, MB               1735.5 (1719.0-1781.9)    2135.5 (2125.6-2146.9)    2144.8 (2133.3-2164.0)
-peak memory, MB                 1743.5 (1727.5-1782.1)    2142.0 (2130.1-2150.5)    2148.6 (2134.0-2167.9)
-combat fps, average                584.7 (490.0-777.1)       349.2 (258.1-481.8)       278.3 (260.8-459.8)
-combat fps, 1% low                 113.4 (107.1-124.0)          52.9 (51.5-57.5)          50.1 (47.4-56.6)
-frame ms, median                         1.4 (1.1-1.6)             2.5 (1.6-3.9)             3.5 (1.7-3.7)
-frame ms, 99th percentile                6.3 (5.7-7.3)           10.6 (9.4-11.2)           11.3 (9.8-12.5)
-frame ms, worst                       23.5 (20.9-26.5)          58.0 (55.5-63.7)          59.4 (50.6-67.7)
-frames over 20 ms                        2.0 (1.0-2.0)            8.0 (6.0-10.0)            7.5 (7.0-11.0)
-frames over 33.3 ms                      0.0 (0.0-0.0)             3.0 (2.0-3.0)             3.5 (1.0-6.0)
+run, seconds                             4.1 (4.0-4.2)             6.9 (6.8-7.0)             7.0 (7.0-7.1)
+CPU, % of one core                 155.6 (154.8-167.1)       154.6 (154.2-157.1)       155.3 (151.0-162.3)
+CPU power, watts                         8.2 (8.1-8.7)             8.5 (8.1-8.5)             8.4 (8.2-9.1)
+CPU energy, joules                    33.5 (32.9-36.1)          57.7 (57.3-59.0)          59.0 (57.1-63.7)
+startup CPU, seconds                     3.9 (3.7-4.1)             7.1 (7.1-7.1)             7.1 (7.1-7.2)
+startup energy, joules                18.0 (17.5-18.7)          35.4 (35.2-36.2)          35.9 (34.9-36.2)
+memory at end, MB               1770.9 (1731.8-1778.5)    2121.6 (2113.1-2134.3)    2124.6 (2110.5-2176.3)
+peak memory, MB                 1777.9 (1736.4-1781.9)    2124.2 (2113.1-2140.4)    2130.8 (2116.7-2178.8)
+combat fps, average                846.0 (838.3-862.9)       519.1 (507.2-524.0)       509.0 (502.4-509.7)
+combat fps, 1% low                 130.4 (127.9-131.7)          57.9 (52.4-60.3)          58.0 (57.4-59.5)
+frame ms, median                         1.0 (1.0-1.0)             1.5 (1.5-1.5)             1.5 (1.5-1.5)
+frame ms, 99th percentile                5.4 (5.3-5.4)             8.7 (8.2-9.1)             9.0 (8.1-9.1)
+frame ms, worst                       23.6 (20.5-27.7)          56.4 (56.0-62.5)          55.4 (48.1-59.5)
+frames over 20 ms                        1.5 (1.0-2.0)            5.5 (5.0-10.0)             6.5 (5.0-7.0)
+frames over 33.3 ms                      0.0 (0.0-0.0)             4.0 (2.0-4.0)             2.0 (1.0-3.0)
 ```

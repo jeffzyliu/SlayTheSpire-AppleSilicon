@@ -20,10 +20,10 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 7b. Compile steamworks4j with `clang` alone, without Premake and an Xcode project.
 - [x] 7c. Build with only Apple's Command Line Tools. With Xcode made unreadable, the app was identical, byte for byte.
 - [x] 8. The user installed the app in the real Steam folder and played for a longer time, with mods: it works, and sound and sharpness are normal. `./sts install` now keeps a mod launcher that is not the stock one.
+- [x] 9. Benchmark again with the libraries built here: `docs/benchmark.md`. The arm64 app needs 45% less processor energy than Intel at 60 fps.
 
 ## Next, in this order
 
-- [ ] 9. Benchmark again with the libraries built here, and compare with the numbers of the first benchmark. Waits until the Mac is quiet.
 - [ ] 10. Borderless fullscreen, as an LWJGL patch of its own, on by default. It does without polling what the user's mod
   (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) does from outside, only for a window without a frame that fills the
   screen: level 26 while the game has the focus and 0 otherwise, the collection behaviour for Mission Control, and a hidden pointer also
