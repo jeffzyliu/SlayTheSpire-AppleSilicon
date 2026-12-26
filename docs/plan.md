@@ -7,7 +7,7 @@ Update this file with every step. It is the place where work stops and starts ag
 - [x] 1. Test harness: play scripted games without Steam and compare them with the Intel game.
 - [x] 2. One command (`./sts`), one folder per component, a short `AGENTS.md`.
 - [x] 3. Repeatable, strict builds, and instructions for building by hand.
-- [ ] Benchmark arm64 against Intel (`./sts bench 4`).
+- [x] Benchmark arm64 against Intel (`./sts bench 4`). Results: [benchmark.md](benchmark.md).
 - [ ] 4. Compile the last prebuilt libraries: LWJGL 2.9.2 and OpenAL Soft. Optional: the libraries of the mod uploader, then Discord.
 - [ ] 5a. Mod tests: ModTheSpire with BaseMod and StSLib, then the longer mod list. Compare with Intel.
 - [ ] 5b. Test the Steam mod launcher against a stand-in for `libsteam_api`.
