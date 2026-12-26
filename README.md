@@ -33,13 +33,26 @@ Some versions of ModTheSpire in the Workshop come with their own `mts-launcher.j
 
 To build again later, the scripts need the original game: rename the first `SlayTheSpire-old-DATE.app` or name it in `./sts build path/to/the.app`. Do not use "Verify integrity of game files" in Steam: it puts the Intel files back.
 
+## Borderless fullscreen and HiDPI mode
+
+The game's own "Borderless Fullscreen" works with this build: it covers the menu bar and the Dock while you play, and gets out of the way when you switch to something else. In the stock game it does not; players of that can use [my mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod).
+
+On a HiDPI display, such as Retina, the game draws in the resolution that macOS shows, for example 1920 x 1080 on a 4K display, and macOS enlarges the picture. HiDPI mode draws in all pixels of the display instead. It is off until you make an empty file named `hidpi` next to your saves:
+
+```
+touch ~/Library/Application\ Support/Steam/steamapps/common/SlayTheSpire/SlayTheSpire.app/Contents/Resources/hidpi
+```
+
+The next time, the game opens in a small window, because its saved size now counts in smaller pixels. Turn "Borderless Fullscreen" off and on again in its settings and restart it. The other option, "Fullscreen", keeps the lower resolution, because the game does not know the higher one there.
+
+To turn the mode off, quit the game, delete `hidpi` and also `info.displayconfig` next to it, which holds the saved size, and choose your display settings again.
+
 ## Limitations
 
 - The Steam build of the game does not use Discord. The library for it is rebuilt, but it has not been tried with the real Discord.
 - Game controllers are tested only with a made-up one. `tests/check-controller.sh` checks a real one, step by step.
 - ModTheSpire's `--imgui` option does not work.
 - The mod uploader (a tool for mod authors) runs, but it has not been tried with the real Steam.
-- Borderless windowed mode still works terribly on Mac. [I made a mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod) that fixes it.
 
 ## How it works
 

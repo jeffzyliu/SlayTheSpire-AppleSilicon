@@ -25,22 +25,28 @@ Update this file with every step. It is the place where work stops and starts ag
   palettes like Spotlight open above it; the pointer stays hidden; the window opens on the main display also when the focus was on the
   other one; and it takes the focus when it opens. Tested with a window on
   both displays, with the real game on the main one, and together with the user's mod
-  (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). The user still has to judge it. Do not use
+  (https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). The user played it and approved it. Do not use
   `setPresentationOptions` for this: it hides the menu bar on all displays.
 
 ## Next, in this order
 
-- [ ] 11. HiDPI mode, as an LWJGL patch of its own, off by default, switched on by a small file next to the saves. A prototype played a fight
-  correctly at 3840 x 2160 and 3024 x 1964. LWJGL tells the game the size of the screen in real pixels, and converts window sizes and mouse
-  positions to points; `kCGLCPSurfaceBackingSize` and the bounds of the view do most of it, as in LWJGL's own fullscreen. The `useHDPI` of
-  libGDX is no way: the game takes its layout from `info.displayconfig`, so layout and mouse would not fit. Still to test: true fullscreen,
-  the options menu, mods, the built-in display, moving between screens, and the cost in speed and energy.
+- [ ] 11. HiDPI mode, LWJGL patch 08, off by default, switched on by an empty file `hidpi` next to the saves (see the README). Built and tested;
+  the user still has to judge it. Tested on a 4K display that shows 1920 x 1080: borderless, a window, the sizes in the options menu, the mouse,
+  and the game with 17 mods at 3840 x 2160. The states of the game are the same as in the Intel game. Not tested: the built-in display as the
+  main one, and moving the window to a display with another scale.
+  - The options menu offers the size in pixels by itself. After switching the mode on or off, the saved size does not fit, and the player has
+    to choose it again. A command `./sts hidpi on|off` could do both.
+  - "Fullscreen" stays at the lower resolution; see `components/lwjgl/README.md`.
+  - The `useHDPI` of libGDX is no way: the game takes its layout from `info.displayconfig`, so layout and mouse would not fit.
+  - The cost is in `docs/benchmark.md`.
 
 The patches of steps 10 and 11 are fixes for the Mac, not needed for arm64. Each must be easy to leave out, and no game code changes. The
-mod stays in its own repository for players of the Intel app; improve it only after step 10 works. The user judges step 10 on both displays.
+mod stays in its own repository for players of the Intel app; improve it only after step 10 works. The user judges both steps.
 
 ## Later: only when all steps above are done
 
+- [ ] A window with a frame shows the arrow of macOS next to the pointer of the game when it opens, until the focus changes once. Patches 04 and 06
+  repair this only for windows without a frame.
 - [ ] Then look for possible optimisations. Measure first, and change one thing at a time. A first profile at 60 fps, of one short run, gave two
   candidates. LWJGL updates the OpenGL context in every frame, and our patch 02 makes the game wait for the main thread each time: 20% of the
   samples in native code. It may be enough to do that only after the window changed. And the game decodes its music in Java: about 40% of

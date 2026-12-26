@@ -59,6 +59,7 @@ static BOOL is_under_pointer(pid_t pid) {
 static BOOL open_other(NSString *app, pid_t pid) {
     NSWorkspaceOpenConfiguration *open = [NSWorkspaceOpenConfiguration configuration];
     open.activates = YES;
+    open.createsNewApplicationInstance = YES; // one from the last run may be about to end
     [NSWorkspace.sharedWorkspace openApplicationAtURL:[NSURL fileURLWithPath:app] configuration:open completionHandler:nil];
     for (int i = 0; i < 50; i++) {
         if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != pid) return YES;

@@ -12,6 +12,10 @@ What it does not show: the energy of the graphics chip and the screen, long sess
 pacing, so compare the columns, not single values with the real game. Do not compare processor time between benchmarks: macOS moves the game
 between fast and slow cores, so the same work can take more time and less energy. The average frame rate without a cap varies a lot.
 
+HiDPI mode, 3840 x 2160 against 1920 x 1080, borderless, three runs each: no measurable difference in processor energy or in frame times at the
+60 fps cap, 9% more memory (1.92 against 1.76 GB), and 10% fewer frames without a cap (333 against 371 fps). The graphics chip needs about 0.9 watts
+more at the cap, 3.3 against 2.4 for the whole Mac, in two runs each.
+
 Two earlier benchmarks gave the same picture: 41% less energy at the cap with prebuilt LWJGL and OpenAL libraries, and 45% less with the display
 asleep.
 

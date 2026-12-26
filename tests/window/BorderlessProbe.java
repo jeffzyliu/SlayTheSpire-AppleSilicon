@@ -8,9 +8,10 @@ import org.lwjgl.opengl.GL11;
 /** Opens a window without a frame, as the game does for borderless fullscreen, with an invisible pointer. See ../test-borderless.sh. */
 public class BorderlessProbe {
     public static void main(String[] args) throws Exception {
-        System.setProperty("org.lwjgl.opengl.Window.undecorated", "true");
         DisplayMode screen = Display.getDesktopDisplayMode();
         boolean full = args[0].equals("full");
+        // in HiDPI mode the game does not ask for this, and must get it
+        if (!full || !new java.io.File("hidpi").exists()) System.setProperty("org.lwjgl.opengl.Window.undecorated", "true");
         Display.setDisplayMode(full ? screen : new DisplayMode(screen.getWidth() - 200, screen.getHeight() - 200));
         Display.create();
         Mouse.setNativeCursor(new Cursor(16, 16, 0, 0, 1, BufferUtils.createIntBuffer(256), null));

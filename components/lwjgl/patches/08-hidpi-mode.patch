@@ -1,0 +1,189 @@
+HiDPI mode: draw in the real pixels of a display that macOS shows enlarged, such as Retina. It is on when the folder that the game runs in
+has a file "hidpi". Java then gets and gives all sizes and mouse positions in pixels, and only this code knows the points of AppKit, as LWJGL
+does it for fullscreen. The game needs this because it takes its layout from the size of the window; LWJGL's own enableHighDPI reports
+points and draws pixels. Not needed for arm64.
+
+--- a/src/native/macosx/context.h
++++ b/src/native/macosx/context.h
+@@ -61,6 +61,10 @@
+ 	else dispatch_sync(dispatch_get_main_queue(), block);
+ }
+ 
++// Pixels per point in HiDPI mode, else 1. Java counts in pixels; AppKit counts windows and the mouse in points.
++float pixelScale(void);
++void setBackingSize(NSOpenGLContext *context, NSSize pixels);
++
+ // the pointer that the game wants over its view, nil for the arrow
+ extern NSCursor *viewCursor;
+ 
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -62,6 +62,28 @@
+ 
+ static NSUInteger lastModifierFlags = 0;
+ 
++float pixelScale(void) {
++	static float scale;
++	static dispatch_once_t once;
++	dispatch_once(&once, ^{
++		CGDisplayModeRef mode = CGDisplayCopyDisplayMode(kCGDirectMainDisplay);
++		BOOL on = mode != NULL && access("hidpi", F_OK) == 0;
++		scale = on ? (float)CGDisplayModeGetPixelWidth(mode) / CGDisplayModeGetWidth(mode) : 1;
++		CGDisplayModeRelease(mode);
++	});
++	return scale;
++}
++
++void setBackingSize(NSOpenGLContext *context, NSSize pixels) {
++	GLint size[2] = {pixels.width, pixels.height};
++	CGLSetParameter([context CGLContextObj], kCGLCPSurfaceBackingSize, size);
++	CGLEnable([context CGLContextObj], kCGLCESurfaceBackingSize);
++}
++
++static NSRect scaleRect(NSRect r, float scale) {
++	return NSMakeRect(r.origin.x * scale, r.origin.y * scale, r.size.width * scale, r.size.height * scale);
++}
++
+ @implementation MacOSXKeyableWindow
+ 
+ + (void) createWindow {
+@@ -70,7 +92,9 @@
+ 	int width = window_info->display_rect.size.width;
+ 	int height = window_info->display_rect.size.height;
+ 	
+-	NSRect view_rect = NSMakeRect(0.0, 0.0, width, height);
++	float scale = window_info->fullscreen ? 1 : pixelScale();
++	NSRect window_rect = scaleRect(window_info->display_rect, 1 / scale);
++	NSRect view_rect = NSMakeRect(0.0, 0.0, window_rect.size.width, window_rect.size.height);
+ 	window_info->view = [[MacOSXOpenGLView alloc] initWithFrame:view_rect pixelFormat:peer_info->pixel_format];
+ 	[window_info->view setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+ 
+@@ -78,7 +102,7 @@
+ 	[window_info->view setParent:window_info];
+ 	
+ 	// always set it: a library that is built with a current SDK gets YES by default
+-	[window_info->view setWantsBestResolutionOpenGLSurface:window_info->enableHighDPI];
++	[window_info->view setWantsBestResolutionOpenGLSurface:window_info->enableHighDPI || scale != 1];
+ 	
+ 	// set nsapp delegate for catching app quit events
+ 	[NSApp setDelegate:window_info->view];
+@@ -105,7 +129,7 @@
+ 				default_window_mask |= NSResizableWindowMask;
+ 			}
+ 			
+-			window_info->window = [[MacOSXKeyableWindow alloc] initWithContentRect:window_info->display_rect styleMask:default_window_mask backing:NSBackingStoreBuffered defer:NO];
++			window_info->window = [[MacOSXKeyableWindow alloc] initWithContentRect:window_rect styleMask:default_window_mask backing:NSBackingStoreBuffered defer:NO];
+ 			
+ 			[window_info->window setContentView:window_info->view];
+ 			[window_info->window setContentView:window_info->view]; // call twice to fix issue
+@@ -117,6 +141,12 @@
+ 		// disable any fixed backbuffer size to allow resizing
+ 		CGLContextObj cgcontext = (CGLContextObj)[[window_info->view openGLContext] CGLContextObj];
+ 		CGLDisable(cgcontext, kCGLCESurfaceBackingSize);
++		if (scale != 1) {
++			// a fixed size keeps the picture whole on a display with another scale
++			setBackingSize([window_info->view openGLContext], window_info->display_rect.size);
++			// as in fullscreen: the mouse handlers convert with the bounds
++			[window_info->view setBoundsSize:NSMakeSize(view_rect.size.width / scale, view_rect.size.height / scale)];
++		}
+ 	}
+ 	else {
+ 		// set a fixed backbuffer size for fullscreen
+@@ -526,7 +556,7 @@
+ - (void)windowResized:(NSNotification *)notification; 
+ {
+ 	if (_parent != nil) {
+-		_parent->display_rect = [self frame];
++		_parent->display_rect = scaleRect([self frame], _parent->fullscreen ? 1 : pixelScale());
+ 		_parent->resized = JNI_TRUE;
+ 	}
+ }
+@@ -643,6 +673,7 @@
+ 	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
+ 	jboolean was_resized = window_info->resized;
+ 	window_info->resized = JNI_FALSE;
++	if (was_resized && !window_info->fullscreen && pixelScale() != 1) setBackingSize(window_info->context, window_info->display_rect.size);
+ 	return was_resized;
+ }
+ 
+@@ -691,7 +722,7 @@
+ 
+ JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetX(JNIEnv *env, jobject this, jobject window_handle) {
+ 	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
+-	jint x = [[window_info->view window] frame].origin.x;
++	jint x = [[window_info->view window] frame].origin.x * pixelScale();
+ 	return x;
+ }
+ 
+@@ -702,7 +733,7 @@
+ 	NSRect winRect = [[window_info->view window] frame];
+ 	
+ 	// get top corner of window frame, also flip coords so origin is in top left
+-	jint y = screenRect.size.height - (winRect.origin.y + winRect.size.height) - 1;
++	jint y = (screenRect.size.height - (winRect.origin.y + winRect.size.height)) * pixelScale() - 1;
+ 	return y;
+ }
+ 
+@@ -740,7 +771,9 @@
+ 	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
+ 	
+ 	window_info->fullscreen = fullscreen;
+-	window_info->undecorated = undecorated;
++	// the game takes the size of the screen from AWT, which counts in points, and so asks for a frame at the full size in pixels
++	NSSize screen = scaleRect([[[NSScreen screens] objectAtIndex:0] frame], pixelScale()).size;
++	window_info->undecorated = undecorated || (pixelScale() != 1 && NSEqualSizes(screen, NSMakeSize(width, height)));
+ 	window_info->resizable = resizable;
+ 	window_info->parented = parented;
+ 	window_info->enableFullscreenModeAPI = enableFullscreenModeAPI;
+@@ -749,7 +782,7 @@
+ 	peer_info->window_info = window_info;
+ 	peer_info->isWindowed = true;
+ 	
+-    window_info->display_rect = NSMakeRect(x, [[[NSScreen screens] objectAtIndex:0] frame].size.height - y - height, width, height);
++    window_info->display_rect = NSMakeRect(x, [[[NSScreen screens] objectAtIndex:0] frame].size.height * pixelScale() - y - height, width, height);
+ 	
+ 	// Cache the necessary info for window-close callbacks into the JVM
+ 	if (window_info->jdisplay == NULL) {
+@@ -799,8 +832,8 @@
+     
+         CGDisplayModeRef mode = CGDisplayCopyDisplayMode(kCGDirectMainDisplay);
+ 	
+-        int width = (int) CGDisplayModeGetWidth(mode);
+-        int height = (int) CGDisplayModeGetHeight(mode);
++        int width = (int) CGDisplayModeGetWidth(mode) * pixelScale();
++        int height = (int) CGDisplayModeGetHeight(mode) * pixelScale();
+         int refreshRate = (int)CGDisplayModeGetRefreshRate(mode);
+         int bitsPerPixel;
+         
+--- a/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
++++ b/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
+@@ -90,6 +90,7 @@
+ 			// disable any fixed backbuffer size to allow resizing
+ 			CGLContextObj cgcontext = (CGLContextObj)[context CGLContextObj];
+ 			CGLDisable(cgcontext, kCGLCESurfaceBackingSize); 
++			if (pixelScale() != 1) setBackingSize(context, peer_info->window_info->display_rect.size);
+ 		}
+ 		
+ 		[peer_info->window_info->view setOpenGLContext:context];
+--- a/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
++++ b/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
+@@ -81,9 +81,9 @@
+ 		NSPoint viewPoint = [window_info->view convertPoint:viewRect.origin fromView:nil];
+ 		
+ 		// convert y to screen coordinates, origin bottom left
+-		p.y = winRect.origin.y + viewPoint.y + (viewRect.size.height - y - 1);
++		p.y = winRect.origin.y + viewPoint.y + (viewRect.size.height - y / pixelScale() - 1);
+ 		
+-		p.x = winRect.origin.x + viewPoint.x + x;
++		p.x = winRect.origin.x + viewPoint.x + x / pixelScale();
+ 		// flip y coordinates (origin top left) to allow use with CGDisplayMoveCursorToPoint
+ 		p.y = screenRect.size.height - p.y - 1;
+ 	}
+@@ -99,7 +99,6 @@
+ 	// since initial mouse location is not reported until mouse is moved 
+ 	// manually get the mouse location and report it with a fake event
+ 	NSPoint mouseLocation = [window_info->window mouseLocationOutsideOfEventStream];
+-    mouseLocation = [window_info->view convertPoint:mouseLocation fromView:nil];
+ 	
+ 	NSEvent *mouseLocationEvent = [NSEvent
+ 								   mouseEventWithType:NSMouseMoved
