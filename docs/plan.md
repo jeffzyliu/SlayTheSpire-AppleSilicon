@@ -30,8 +30,8 @@ Update this file with every step. It is the place where work stops and starts ag
 
 ## Next, in this order
 
-- [ ] 11. HiDPI mode, LWJGL patch 08, off by default, switched on by an empty file `hidpi` next to the saves. Built and tested;
-  the user still has to judge it. Tested on a 4K display that shows 1920 x 1080: borderless, a window, the sizes in the options menu, the mouse,
+- [x] 11. HiDPI mode, LWJGL patch 08, off by default, switched on by an empty file `hidpi` next to the saves. The user played it
+  and approved it. Tested on a 4K display that shows 1920 x 1080: borderless, a window, the sizes in the options menu, the mouse,
   and the game with 17 mods at 3840 x 2160. The states of the game are the same as in the Intel game. Not tested: the built-in display as the
   main one, and moving the window to a display with another scale.
   - The options menu offers the size in pixels by itself. `./sts hidpi on|off` switches the mode and fits the saved size.
@@ -40,7 +40,8 @@ Update this file with every step. It is the place where work stops and starts ag
   - The cost is in `docs/benchmark.md`.
 
 The patches of steps 10 and 11 are fixes for the Mac, not needed for arm64. Each must be easy to leave out, and no game code changes. The
-mod stays in its own repository for players of the Intel app; improve it only after step 10 works. The user judges both steps.
+mod stays in its own repository for players of the Intel app. In our app it only fits the saved size to the main display at each start,
+which the game itself does not do.
 
 ## Later: only when all steps above are done
 
