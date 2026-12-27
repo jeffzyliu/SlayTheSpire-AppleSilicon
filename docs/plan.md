@@ -7,8 +7,6 @@ The app builds with one command and passes its tests. The user plays with it, fr
 ## Open
 
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
-- [ ] Release version 1.1.0 of the [mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). It follows a change of the main
-  display while the game runs; the user tried it by unplugging a monitor. The newest release, 1.0.1, does not.
 - [ ] The branch `main` on GitHub still holds the first version of this project. All work since then is on `verification-harness`.
   GitHub runs the monthly check only from `main`, so it starts when the work is there.
 - Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
