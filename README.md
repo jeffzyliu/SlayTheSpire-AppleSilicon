@@ -87,6 +87,7 @@ The scripted games run without Steam and without network, in a sandbox that cann
 
 ## Limitations
 
+- The whole build and the game were tried on one Mac only, an M4 Pro with macOS 27. GitHub builds most of the libraries on macOS 26.
 - The Steam build of the game does not use Discord. The library for it is rebuilt, but it has not been tried with the real Discord.
 - Game controllers are tested only with a made-up one. `tests/check-controller.sh` checks a real one, step by step.
 - ModTheSpire's `--imgui` option does not work.

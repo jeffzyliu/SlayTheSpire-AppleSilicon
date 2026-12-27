@@ -7,13 +7,12 @@ The app builds with one command and passes its tests. The user plays with it, fr
 ## Open
 
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
-- [ ] The branch `main` on GitHub still holds the first version of this project. All work since then is on `verification-harness`.
-  GitHub runs the monthly check only from `main`, so it starts when the work is there.
 - Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
   replacement of `jre/bin/java` could correct that.
 
 ## Not tested
 
+- Another Mac than one M4 Pro with macOS 27. GitHub builds a part of it on macOS 26.
 - Dragging the window to a display with another scale.
 - The real Discord, and the mod uploader with the real Steam.
 - HiDPI mode by the scripts on any display but a 4K one that shows 1920 x 1080.
