@@ -1,6 +1,6 @@
 Let a window without a frame that fills the screen cover the menu bar and the Dock while it has the keyboard focus. Without this, macOS
 draws both over the game's borderless fullscreen mode. Palettes like Spotlight take the keyboard but leave the game the active app, so its
-being active is not the test. Not needed for arm64: leave this file out to get LWJGL's own behaviour.
+being active is not the test. Not needed for arm64.
 
 --- a/src/native/macosx/org_lwjgl_opengl_Display.m
 +++ b/src/native/macosx/org_lwjgl_opengl_Display.m

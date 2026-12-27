@@ -3,12 +3,13 @@
 `liblwjgl` opens the window, reads keyboard and mouse, and passes OpenGL and OpenAL calls on. It is built from the official sources of the
 version that the game's Java classes have.
 
-Each file in `patches/` starts with its reason. In `tests/test-window.sh`, the stock library and the arm64 one used before failed in most
-runs, and this one in none.
+Each file in `patches/` starts with its reason. Patches 01, 02 and 07 are needed on current macOS. Patches 03 to 06, 08 and 09 are not needed for
+arm64, and the library builds without them. They build on each other: without 03, 06 no longer fits; without 04 or 05, 08; without 08, 09.
 
-Patches 03 to 06 repair borderless fullscreen on the Mac and are not needed for arm64. The game gets that mode by opening a window without a
-frame at the size of the main display. `tests/test-borderless.sh` checks them; each can be left out by itself.
-Patch 07 repairs a crash of LWJGL on current macOS.
+`tests/test-window.sh` checks patches 02 and 07. The stock library fails it in most runs.
+
+Patches 03 to 06 repair borderless fullscreen on the Mac. The game gets that mode by opening a window without a frame at the size of the main
+display. `tests/test-borderless.sh` checks them. Do not use `setPresentationOptions` for this: it hides the menu bar on all displays.
 
 The idea comes from `https://github.com/shadowfacts/lwjgl2-arm64`, which patches the development version after 2.9.3 and also changes Java code.
 

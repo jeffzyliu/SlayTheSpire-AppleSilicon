@@ -23,8 +23,9 @@ The Java code is the same on every processor. Only the native parts are replaced
 
 ## How the game finds its libraries
 
-libGDX adds `64` to a library name only if `os.arch` is `amd64` or `x86_64`. On arm64 it is `aarch64`, so the game asks for the names
-without `64`, which hold 32-bit Intel code in the stock app. Those are replaced. The `64` libraries stay as they are.
+libGDX adds `64` to the names of its own three libraries only if `os.arch` is `amd64` or `x86_64`. On arm64 it is `aarch64`, so the game asks
+for the names without `64`, which hold 32-bit Intel code in the stock app. Those are replaced. The three `64` libraries stay as they are. The
+other libraries have one name for all processors.
 
 libGDX unpacks each library into a folder named after the checksum of its bytes. It never reads the `.sha1` files in the jars, so
 those stay as they are too.

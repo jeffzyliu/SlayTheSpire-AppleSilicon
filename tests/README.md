@@ -1,5 +1,13 @@
 # Tests
 
+`./sts test` plays the reference games with `run-game.sh`, and runs `test-steam-tools.sh` and `test-discord.sh`. The other tests are run by hand:
+
+| After a change to | Run also |
+|---|---|
+| `lwjgl` | `test-window.sh --fullscreen`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
+| `openal` | `test-sound.sh` |
+| `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
+
 `run-game.sh` copies the game out of an app into `work/runs/LABEL`, with a fresh fixed profile, and plays it by script: menu, new run, map,
 combats, rewards. It writes a trace of the game states, screenshots and the list of loaded libraries.
 
@@ -24,18 +32,18 @@ in the real Steam. The test also loads the real library, which must find no Stea
 mods change, so there is no stored reference: it plays with the stock app and with ours, and compares. `harness/HarnessMod.java` makes the
 harness itself a mod.
 
-`test-install.sh` tries `./sts install` and `./sts restore` in a made-up Steam folder, with commands that fail or are killed half-way.
+`test-install.sh` tries `./sts install` and `./sts restore` in a made-up Steam folder, with commands that fail or are killed half-way, and
+there also `./sts hidpi`.
 
 `test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
-`test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Run both after a change to `lwjgl` or
-`openal`. The window of the second one is visible and takes the focus.
+`test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Its window is visible and takes the focus.
 
 `test-borderless.sh` opens a window that fills the main display, takes the focus away in several ways and gives it back, also with a click, and
 looks at the window level and the pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
 `test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
 `test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
 
-`ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For it, the names
+`ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For these checks, the names
 of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.
 
 Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, long runs.

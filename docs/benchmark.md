@@ -1,7 +1,8 @@
 # Benchmark: arm64 against Intel
 
 `./sts bench 4` on 26 December 2026: Apple M4 Pro, macOS 27.0, on mains power, display awake, 1280 × 720 window, 3 scripted combats. Each value
-is the median of four runs, with the lowest and highest in brackets. All native libraries of the arm64 app are built by this project.
+is the median of four runs, with the lowest and highest in brackets. This was before LWJGL patch 09, which makes the frames of the arm64 app more
+even; see the end of this page.
 
 - At a 60 fps cap, the arm64 app needs 49% less processor energy and 18% less processor time. It needs 18% less memory and 46% less energy to start.
 - Its slowest 1% of frames are better: 50 fps against 39 at the cap, and 118 against 56 without one.
@@ -15,9 +16,6 @@ between fast and slow cores, so the same work can take more time and less energy
 HiDPI mode, 3840 x 2160 against 1920 x 1080, borderless, three runs each: no measurable difference in processor energy or in frame times at the
 60 fps cap, 9% more memory (1.92 against 1.76 GB), and 10% fewer frames without a cap (333 against 371 fps). The graphics chip needs about 0.9 watts
 more at the cap, 3.3 against 2.4 for the whole Mac, in two runs each.
-
-Two earlier benchmarks gave the same picture: 41% less energy at the cap with prebuilt LWJGL and OpenAL libraries, and 45% less with the display
-asleep.
 
 ```
 60fps (arm64 x4, intel x4, intel-zulu x4)
