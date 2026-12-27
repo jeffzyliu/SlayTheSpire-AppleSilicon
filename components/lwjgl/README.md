@@ -15,3 +15,6 @@ The idea comes from `https://github.com/shadowfacts/lwjgl2-arm64`, which patches
 Patch 08 is the HiDPI mode, off by default, for `./sts hidpi`; `tests/test-hidpi.sh` checks it. The game never asks for the full resolution of a Retina display, on
 Intel neither: it leaves `useHDPI` of libGDX off, and macOS enlarges the picture. True fullscreen stays at that resolution also in HiDPI mode: the
 launcher class of the game compares the saved size with the one from AWT, in points, and resets a larger one before LWJGL is asked.
+
+Patch 09 is an optimisation, measured in `docs/benchmark.md`. `tests/test-surface.sh` checks it. The view follows a change of the window by itself, also
+with no update from the game at all; the second of updates after a change is a precaution.

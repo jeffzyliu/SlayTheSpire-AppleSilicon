@@ -56,3 +56,33 @@ frame ms, worst                       19.7 (19.1-23.9)          58.6 (54.4-62.7)
 frames over 20 ms                        0.0 (0.0-1.0)             6.5 (6.0-7.0)             6.5 (6.0-8.0)
 frames over 33.3 ms                      0.0 (0.0-0.0)             2.5 (2.0-4.0)             3.5 (2.0-4.0)
 ```
+
+## Where the gain comes from: arm64, and LWJGL patch 09
+
+26 December 2026, evening, macOS 27.0.1, same Mac and script, 1280 x 720 window, four rounds, medians. `Intel` is the stock app, `arm64` this app
+with LWJGL patches 01 to 08, `+ 09` the same with patch 09, which updates the OpenGL context only after the window changed.
+
+| | Intel | arm64 | + 09 |
+|---|---|---|---|
+| **60 fps cap:** slowest 1% of frames, fps | 37 | 45 | 52 |
+| processor energy, joules | 48.1 | 27.1 | 23.6 |
+| frames over 20 ms, of 2988 | 24.5 | 34 | 4.5 |
+| **120 fps cap:** slowest 1% of frames, fps | 50 | 74 | 90 |
+| processor energy, joules | 57.7 | 32.9 | 31.4 |
+| frames over 10 ms | 87 | 85 | 11 |
+| worst frame, ms | 57 | 22 | 22 |
+| **240 fps cap:** slowest 1% of frames, fps | 53 | 105 | 117 |
+| processor energy, joules | 60.9 | 38.8 | 37.4 |
+| average fps | 227 | 237 | 238 |
+| **no cap:** average fps | 272 | 419 | 476 |
+| slowest 1% of frames, fps | 52 | 111 | 120 |
+| **all:** start, processor seconds | 7.5 to 9.1 | 4.1 to 5.3 | 4.0 to 5.1 |
+| memory, GB | 2.1 | 1.7 | 1.7 |
+
+- arm64 alone saves the energy (36 to 44%), the memory and the time to start, and removes the longest stops: without Rosetta the worst frame at
+  120 fps takes 22 ms and not 57.
+- Patch 09 makes the frames even. It saves no energy that this can show: the ranges of the runs overlap.
+- Part of what patch 09 gains is a cost of our own patch 02, which moved the update to the main thread because current macOS demands it. At a
+  60 fps cap, arm64 without patch 09 had as many late frames as Intel.
+- The number of late frames without patch 09 changes from day to day (3 to 69 of 2988 at 60 fps), probably with the load of the window server.
+- The scripted game does the same 2988 frames of combat at every cap, so at 120 fps it runs at double speed. Compare columns, not caps.

@@ -47,10 +47,10 @@ which the game itself does not do.
 
 - [ ] A window with a frame shows the arrow of macOS next to the pointer of the game when it opens, until the focus changes once. Patches 04 and 06
   repair this only for windows without a frame.
-- [ ] Then look for possible optimisations. Measure first, and change one thing at a time. A first profile at 60 fps, of one short run, gave two
-  candidates. LWJGL updates the OpenGL context in every frame, and our patch 02 makes the game wait for the main thread each time: 20% of the
-  samples in native code. It may be enough to do that only after the window changed. And the game decodes its music in Java: about 40% of
-  the few samples in Java code.
+- [x] Optimisation: LWJGL patch 09 updates the OpenGL context only after the window changed. Evener frames, no measurable energy gain; the
+  numbers are in `docs/benchmark.md`. The build, game, mod and window tests pass. Not tested: moving the window between displays, unplugging a display, real play.
+- Looked at and left: decoding music takes 0.2% of one core. The game decodes a sound each time it plays it, typically 3.4 ms and
+  80 to 110 ms for the long ambience loops, inside a frame; a fix needs changed game code.
 
 ## Agreed limits for steps 4 to 6
 

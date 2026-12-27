@@ -1,0 +1,84 @@
+Update the OpenGL context only for a second after the window may have changed. LWJGL does it in every frame, and then the game waits for the
+main thread, which asks the window server for the size of the window. On a busy Mac this made more than one frame in a hundred late;
+docs/benchmark.md has the numbers. Not needed for arm64.
+
+--- a/src/native/macosx/context.h
++++ b/src/native/macosx/context.h
+@@ -65,6 +65,10 @@
+ float pixelScale(void);
+ void setBackingSize(NSOpenGLContext *context, NSSize pixels);
+ 
++// How many more frames update the context, on the main thread. Notifications about the window set it on that thread.
++extern _Atomic int updatesLeft;
++void surfaceMayChange(void);
++
+ // the pointer that the game wants over its view, nil for the arrow
+ extern NSCursor *viewCursor;
+ 
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -80,6 +80,12 @@
+ 	CGLEnable([context CGLContextObj], kCGLCESurfaceBackingSize);
+ }
+ 
++_Atomic int updatesLeft;
++
++void surfaceMayChange(void) {
++	updatesLeft = 60; // not 1: a change of the window can take some frames, as when it is animated
++}
++
+ static NSRect scaleRect(NSRect r, float scale) {
+ 	return NSMakeRect(r.origin.x * scale, r.origin.y * scale, r.size.width * scale, r.size.height * scale);
+ }
+@@ -286,10 +292,19 @@
+ 												selector:@selector(_surfaceNeedsUpdate:)
+ 												name:NSViewGlobalFrameDidChangeNotification
+ 												object:self];
++		for (NSString *name in @[NSViewGlobalFrameDidChangeNotification, NSWindowDidResizeNotification, NSWindowDidChangeScreenNotification,
++				NSWindowDidChangeBackingPropertiesNotification, NSWindowDidChangeOcclusionStateNotification,
++				NSApplicationDidChangeScreenParametersNotification]) {
++			[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(surfaceMayChange:) name:name object:nil];
++		}
+ 	}
+ 	return self;
+ }
+ 
++- (void)surfaceMayChange:(NSNotification *)notification {
++	surfaceMayChange();
++}
++
+ - (void) _surfaceNeedsUpdate:(NSNotification*)notification {
+ 	[self update];
+ }
+@@ -542,6 +557,7 @@
+ }
+ 
+ - (void)viewDidMoveToWindow {
++	surfaceMayChange();
+ 	[[NSNotificationCenter defaultCenter] addObserver:self
+ 											selector:@selector(windowResized:)
+ 											name:NSWindowDidResizeNotification
+--- a/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
++++ b/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
+@@ -133,6 +133,13 @@
+   (JNIEnv *env, jclass clazz, jobject context_handle) {
+ 	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+ 	MacOSXContext *context_info = (MacOSXContext *)(*env)->GetDirectBufferAddress(env, context_handle);
++	if (context_info->peer_info->isWindowed && !context_info->peer_info->isCALayer) {
++		if (updatesLeft == 0) {
++			[pool release];
++			return;
++		}
++		updatesLeft--;
++	}
+ 	onMainThread(^{ [context_info->context update]; });
+ 	[pool release];
+ }
+@@ -165,6 +172,7 @@
+ 		}
+ 		
+ 		onMainThread(^{ [context_info->context setView: peer_info->window_info->view]; });
++		surfaceMayChange();
+ 	}
+ 	else {
+ 		[context_info->context setPixelBuffer:peer_info->pbuffer cubeMapFace:0 mipMapLevel:0 currentVirtualScreen:0];

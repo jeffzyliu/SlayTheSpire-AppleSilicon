@@ -32,6 +32,7 @@ harness itself a mod.
 
 `test-borderless.sh` opens a window that fills the main display, takes the focus away in several ways and gives it back, also with a click, and
 looks at the window level and the pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
+`test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
 `test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
 
 `ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For it, the names
