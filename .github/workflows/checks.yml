@@ -1,0 +1,18 @@
+# Lints the scripts and builds what needs neither the game nor the Steamworks SDK.
+name: checks
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 1 * *" # monthly: finds downloads that have gone
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: tests/ci.sh

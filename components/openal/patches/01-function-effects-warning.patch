@@ -1,0 +1,13 @@
+The newest macOS SDK marks audio callbacks as "nonblocking", and OpenAL Soft makes the lack of that mark an error.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -408,7 +408,7 @@ else()
+             $<$<COMPILE_LANGUAGE:C>:-Werror=implicit -Werror=incompatible-pointer-types
+                 -Werror=int-conversion>)
+         if(HAVE_WFUNCTION_EFFECTS)
+-            list(APPEND C_FLAGS $<$<COMPILE_LANGUAGE:CXX>:-Werror=function-effects>)
++            list(APPEND C_FLAGS $<$<COMPILE_LANGUAGE:CXX>:-Wno-function-effects>)
+         endif()
+     endif()
+ 

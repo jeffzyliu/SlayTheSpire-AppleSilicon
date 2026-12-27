@@ -1,0 +1,56 @@
+# Tests
+
+`./sts test` plays the reference games with `run-game.sh`, and runs `test-steam-tools.sh` and `test-discord.sh`. The other tests are run by hand:
+
+| After a change to | Run also |
+|---|---|
+| `lwjgl` | `test-window.sh --fullscreen`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
+| `openal` | `test-sound.sh` |
+| `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
+
+`run-game.sh` copies the game out of an app into `work/runs/LABEL`, with a fresh fixed profile, and plays it by script: menu, new run, map,
+combats, rewards. It writes a trace of the game states, screenshots and the list of loaded libraries.
+
+- No Steam, no network, no saves at risk: a macOS sandbox blocks the network, the Steam folder and every write to the home folder outside
+  the run. The game then behaves as it does when Steam is not running.
+- The same result every time: the time per frame is fixed, the random numbers are seeded, and keyboard and mouse are cut off. This is also why
+  it plays so fast.
+- The game window is hidden while it plays, so you can go on working. In a benchmark it stays behind your windows instead, because macOS may
+  slow down a hidden game.
+- It needs a display that is awake. When the display has slept for a while, macOS lists no display modes, and LWJGL then ends the program, in
+  the stock app too.
+- The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
+  states: same cards, same damage, same rewards.
+
+`test-steam-tools.sh` runs the mod launcher and the mod uploader against `steam-tools/steam_api.cpp`, a stand-in for `libsteam_api` that logs each
+call. The log must match that of the stock app. The answer to the last call of the uploader is an error, because after a success it opens a page
+in the real Steam. The test also loads the real library, which must find no Steam.
+
+`test-discord.sh` uses the Discord classes of the game, and with them JNA, against `discord/fake_discord.py`, a stand-in for the Discord app.
+
+`test-mods.sh` plays with ModTheSpire, BaseMod and StSLib from your Workshop folder, and with `--list` with your own default mod list. Workshop
+mods change, so there is no stored reference: it plays with the stock app and with ours, and compares. `harness/HarnessMod.java` makes the
+harness itself a mod.
+
+`test-install.sh` tries `./sts install` and `./sts restore` in a made-up Steam folder, with commands that fail or are killed half-way, and
+there also `./sts hidpi`.
+
+`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
+`test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Its window is visible and takes the focus.
+
+`test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
+gives it back, also with a click, and looks at the window level and the pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
+`test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
+`test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
+
+`ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For these checks, the names
+of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.
+
+Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, long runs.
+
+One of the games uses a made-up controller: `controller/controller.m` is loaded into the game in front of IOKit and shows it a device. The test
+moves every button and stick, then plays a card and ends a turn with it. A real controller needs a person: `check-controller.sh` asks for one
+movement after the other and says what the game would see. `STS_CONTROLLERS=1` only loads the controller library, with the devices that are there.
+
+`bench.sh` plays the same script at a 60 fps cap (energy, processor time, memory) and without a cap (frame times), with the arm64 app, the
+stock app, and the stock app on the newer Java version of the arm64 app. The last one separates the effect of Rosetta from that of Java.

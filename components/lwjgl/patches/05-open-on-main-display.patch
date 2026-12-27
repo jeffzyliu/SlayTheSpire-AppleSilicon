@@ -1,0 +1,24 @@
+Open the window on the display whose size the game got: the main one, the first in the list of AppKit. LWJGL takes "mainScreen", which is the
+display with the keyboard focus. With two displays of different heights, a window that should fill the screen is then too high or too low.
+Not needed for arm64.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -126,7 +126,7 @@
+ 		CGLEnable(cgcontext, kCGLCESurfaceBackingSize);
+ 		
+ 		// enter fullscreen mode
+-		[window_info->view enterFullScreenMode: [NSScreen mainScreen] withOptions: nil ];
++		[window_info->view enterFullScreenMode: [[NSScreen screens] objectAtIndex:0] withOptions: nil ];
+ 		window_info->window = [window_info->view window];
+         
+ 		// adjust the NSView bounds to correct mouse coordinates in fullscreen
+@@ -741,7 +741,7 @@
+ 	peer_info->window_info = window_info;
+ 	peer_info->isWindowed = true;
+ 	
+-    window_info->display_rect = NSMakeRect(x, [[NSScreen mainScreen] frame].size.height - y - height, width, height);
++    window_info->display_rect = NSMakeRect(x, [[[NSScreen screens] objectAtIndex:0] frame].size.height - y - height, width, height);
+ 	
+ 	// Cache the necessary info for window-close callbacks into the JVM
+ 	if (window_info->jdisplay == NULL) {

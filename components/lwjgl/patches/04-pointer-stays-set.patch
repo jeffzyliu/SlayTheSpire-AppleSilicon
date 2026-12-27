@@ -1,0 +1,55 @@
+Keep the pointer that the game chose, an invisible one, while the mouse is over its window. LWJGL sets it once, when the mouse enters the
+window, and macOS puts the arrow back: when the window opens, after a click that gives it the focus, and when the game comes back to the
+front. Not needed for arm64.
+
+--- a/src/native/macosx/context.h
++++ b/src/native/macosx/context.h
+@@ -61,6 +61,9 @@
+ 	else dispatch_sync(dispatch_get_main_queue(), block);
+ }
+ 
++// the pointer that the game wants over its view, nil for the arrow
++extern NSCursor *viewCursor;
++
+ enum {
+ 	NSControlLeftKeyMask =      0x0001,
+ 	NSControlRightKeyMask =     0x2000,
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -599,6 +599,11 @@
+ 	(*env)->CallVoidMethod(env, _parent->jdisplay, mouseInsideWindow_callback, JNI_FALSE);
+ }
+ 
++- (void)resetCursorRects {
++	// macOS manages the pointer of a window with a frame, and shows the arrow where a view does not ask for another one
++	if (viewCursor != nil) [self addCursorRect:[self visibleRect] cursor:viewCursor];
++}
++
+ - (void) drawRect:(NSRect)rect {
+ 	// set black as the default background color 
+ 	// for the nsview to avoid white flash on fullscreen
+--- a/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
++++ b/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
+@@ -158,13 +158,14 @@
+ 	}
+ }
+ 
++NSCursor *viewCursor = nil;
++
+ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXNativeMouse_nSetCursor(JNIEnv *env, jobject _this, jlong cursor_pointer) {
+-	if (cursor_pointer == 0) {
+-		// restore default cursor
+-		[[NSCursor arrowCursor] performSelectorOnMainThread:@selector(set) withObject:nil waitUntilDone:NO];
+-	}
+-	else {
+-		NSCursor *cursor = (NSCursor *)cursor_pointer;
+-		[cursor performSelectorOnMainThread:@selector(set) withObject:nil waitUntilDone:NO];
+-	}
++	NSCursor *cursor = [(NSCursor *)cursor_pointer retain];
++	dispatch_async(dispatch_get_main_queue(), ^{
++		[viewCursor release];
++		viewCursor = cursor;
++		[cursor != nil ? cursor : [NSCursor arrowCursor] set];
++		for (NSWindow *window in [NSApp windows]) [window invalidateCursorRectsForView:[window contentView]];
++	});
+ }

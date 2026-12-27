@@ -1,0 +1,17 @@
+Free a closed window one second later. Current macOS still asks it for its number after it is closed, and in about 1 of 25 runs of
+tests/test-window.sh that ended the program: when it changes the display mode, or when it quits.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -172,7 +172,10 @@
+ 			if ([window_info->window contentView] == window_info->view) {
+ 				// release the nsview and remove it from any parent nsview
+ 				[window_info->view removeFromSuperviewWithoutNeedingDisplay];
+-				[window_info->window close];
++				NSWindow *closed = window_info->window;
++				[closed setReleasedWhenClosed:NO];
++				[closed close];
++				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [closed release]; });
+ 				window_info->window = nil;
+ 			}
+ 			else {

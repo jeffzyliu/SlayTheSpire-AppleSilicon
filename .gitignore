@@ -1,68 +1,12 @@
-# The game and the Steamworks SDK (provided by the user, not redistributable)
+# The game and the Steamworks SDK: provided by the user, not redistributable
 /SlayTheSpire*.app/
-/backup-x64/
 /steamworks_sdk_*.zip
-/steamworks-sdk-*/
 
-# Tools installed by build-all.sh / AGENTS.md Task 2
-/bin/
-/zulu8-jdk/
+# Everything that the scripts download or make
+/work/
 
-# Downloads, unpacked sources and build trees
-/downloads/
-/libgdx-*/
-/steamworks4j-*/
-/jinput-*/
-/jna-*/
-/lwjgl-*/
-/sw4j-*/
-/.build-tmp/
-
-# Build output and logs
-/logs/
-/SlayTheSpire
-/build-all.out
-*.log
-*.out
-
-# Sandbox copy used to test build-all.sh
-/sandbox/
-
-# Compiled C output, debug info and temporary files
-*.o
-*.obj
-*.a
-*.dylib
-*.jnilib
-*.class
-*.dSYM/
-*.gch
-*.tmp
-*.bak
-*.orig
-*.rej
-*~
-*.swp
-*.swo
-
-# Crash dumps and core files
-hs_err_pid*.log
-replay_pid*.log
-core
-core.[0-9]*
-*.core
-*.crash
-*.ips
-
-# macOS
+# macOS and editors
 .DS_Store
-.AppleDouble
-.LSOverride
 ._*
-.Spotlight-V100
-.Trashes
-.fseventsd
-
-# Editors
 .idea/
 .vscode/
