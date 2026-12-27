@@ -7,17 +7,16 @@ The app builds with one command and passes its tests. The user plays with it, fr
 ## Open
 
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
-- [ ] A window with a frame shows the arrow of macOS next to the pointer of the game when it opens, until the focus changes once. LWJGL
-  patches 04 and 06 repair this only for windows without a frame.
-- [ ] Follow a change of the main display while the game runs. This is written in the
-  [mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod), not here, and waits for a try with a real display.
+- [ ] Release version 1.1.0 of the [mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod). It follows a change of the main
+  display while the game runs; the user tried it by unplugging a monitor. The newest release, 1.0.1, does not.
 - [ ] The branch `main` on GitHub still holds the first version of this project. All work since then is on `verification-harness`.
   GitHub runs the monthly check only from `main`, so it starts when the work is there.
-- Optional: the window of the mod loader is not sharp on a HiDPI display.
+- Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
+  replacement of `jre/bin/java` could correct that.
 
 ## Not tested
 
-- Moving the window to a display with another scale, and unplugging a display.
+- Dragging the window to a display with another scale.
 - The real Discord, and the mod uploader with the real Steam.
 - HiDPI mode by the scripts on any display but a 4K one that shows 1920 x 1080.
 

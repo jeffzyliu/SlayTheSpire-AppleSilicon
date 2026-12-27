@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Open a window without a frame in LWJGL, take the focus away and give it back, and look at the window from outside:
-# one that fills the screen must cover the menu bar only while it has the focus, a smaller one never.
+# Open a window in LWJGL, take the focus away and give it back, and look at the window from outside: one without a frame that
+# fills the screen must cover the menu bar only while it has the focus, a smaller one or one with a frame never.
 # The screen must be unlocked, with the mouse resting on the main display. Takes the focus for some seconds.
 # Usage: tests/test-borderless.sh [APP]
 # Environment: STS_HIDPI=1 (in HiDPI mode)
@@ -26,18 +26,19 @@ plutil -insert CFBundleIdentifier -string test.borderless.other "$dir/Other.app/
 plutil -insert CFBundlePackageType -string APPL "$dir/Other.app/Contents/Info.plist"
 unzip -q "$res/desktop-1.0.jar" liblwjgl.dylib -d "$dir"
 
-look() {  # full|small: print what watch sees
+look() {  # full|small|framed [once]: print what watch sees, with once only after the window opened
   local probe rc=0
   (cd "$dir/game" && exec "$res/jre/bin/java" -XX:ErrorFile="$dir/crash-$1.log" -Dorg.lwjgl.librarypath="$dir" -cp "$res/desktop-1.0.jar:$dir/classes" \
     BorderlessProbe "$1" -ApplePersistenceIgnoreState YES) > "$dir/$1.log" 2>&1 &
   probe=$!
-  "$dir/watch" "$probe" "$dir/Other.app" || rc=$?
+  if [ "${2:-}" = once ]; then "$dir/watch" "$probe"; else "$dir/watch" "$probe" "$dir/Other.app"; fi || rc=$?
   # (-9: a program with a window can hang when it is asked to end, and would keep the focus)
   kill -9 "$probe" 2> /dev/null || true
   wait "$probe" 2> /dev/null || true
+  sleep 3 # macOS gives the focus to another app now, and a window that opens meanwhile may not get it
   return "$rc"
 }
-expect() {  # full|small LEVEL
+expect() {  # full|small|framed LEVEL
   local seen
   seen=$(look "$1") || die "$1 window: $seen"
   # without the focus the pointer may be visible or not
@@ -51,6 +52,13 @@ $(! grep -q '^after a click: level' <<< "$seen" || echo "after a click: level $2
 END
   grep '^after a click: not tested' <<< "$seen" || true
 }
+# without the repair, macOS puts the arrow back in about half of the starts
+# (before the others: their other app is still ending when they are done, and would change the focus)
+for _ in 1 2 3 4 5 6; do
+  seen=$(look framed once) || die "framed window: $seen"
+  [ "$seen" = "with the focus: level 0, pointer invisible" ] || die "framed window after it opened: $seen"
+done
 expect full 26
 expect small 0
-echo "OK: a borderless window covers the screen only while it has the focus, and the pointer stays hidden"
+expect framed 0
+echo "OK: a borderless window covers the screen only while it has the focus, and the pointer stays hidden in every window"

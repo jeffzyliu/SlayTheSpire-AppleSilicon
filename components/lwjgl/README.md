@@ -9,7 +9,8 @@ arm64, and the library builds without them. They build on each other: without 03
 `tests/test-window.sh` checks patches 02 and 07. The stock library fails it in most runs.
 
 Patches 03 to 06 repair borderless fullscreen on the Mac. The game gets that mode by opening a window without a frame at the size of the main
-display. `tests/test-borderless.sh` checks them. Do not use `setPresentationOptions` for this: it hides the menu bar on all displays.
+display. Patch 04 also hides the arrow of macOS in windows with
+a frame. `tests/test-borderless.sh` checks them. Do not use `setPresentationOptions` for this: it hides the menu bar on all displays.
 
 The idea comes from `https://github.com/shadowfacts/lwjgl2-arm64`, which patches the development version after 2.9.3 and also changes Java code.
 

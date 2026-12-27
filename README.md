@@ -89,7 +89,6 @@ The scripted games run without Steam and without network, in a sandbox that cann
 
 - The Steam build of the game does not use Discord. The library for it is rebuilt, but it has not been tried with the real Discord.
 - Game controllers are tested only with a made-up one. `tests/check-controller.sh` checks a real one, step by step.
-- In a window with a frame, the arrow of macOS can appear next to the pointer of the game until you switch to another app and back.
 - ModTheSpire's `--imgui` option does not work.
 - The mod uploader (a tool for mod authors) runs, but it has not been tried with the real Steam.
 
@@ -98,6 +97,10 @@ The scripted games run without Steam and without network, in a sandbox that cann
 To build it without the scripts, follow [docs/build-by-hand.md](docs/build-by-hand.md).
 
 See [docs/how-it-works.md](docs/how-it-works.md), the README in each folder of [components](components), and [tests/README.md](tests/README.md).
+
+## License
+
+The scripts, tests and documents are under the [MIT License](LICENSE). The patches in `components/*/patches` contain lines of the projects they change; those keep the licenses of their projects. The game and the Steamworks SDK are not part of this repository.
 
 ## Development history
 

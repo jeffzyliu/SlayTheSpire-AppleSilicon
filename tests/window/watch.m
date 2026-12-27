@@ -1,6 +1,7 @@
 // Print the level of a program's window, and whether the pointer is visible, while the program has the focus and while other.m
 // takes it in different ways.
 // Usage: watch PID OTHER.app
+//        watch PID             only what is seen after the window opened
 #import <AppKit/AppKit.h>
 
 static void wait_seconds(double seconds) {
@@ -70,11 +71,12 @@ static BOOL open_other(NSString *app, pid_t pid) {
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        if (argc != 3) return 2;
+        if (argc != 2 && argc != 3) return 2;
         pid_t pid = atoi(argv[1]);
         [NSApplication sharedApplication];
         if (!wait_for_front(pid)) { puts("the window never got the focus"); return 1; }
         report("with the focus", pid);
+        if (argc == 2) return 0;
         NSString *other = @(argv[2]);
         if (!open_other(other, pid)) { puts("nothing took the focus"); return 1; }
         report("without it", pid);
