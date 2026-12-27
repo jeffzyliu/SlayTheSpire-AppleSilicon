@@ -104,6 +104,38 @@ expect "a launcher with its own arm64 library" "$before" "$(shasum < "$launcher"
 echo "OK: other mod launchers are kept"
 
 setup
+refuses "has no HiDPI mode" hidpi on
+works install "$app"
+export STS_SCREEN='1512 982 2'
+config() { printf '%s\n' "$@" > "$res/info.displayconfig"; }
+display() { echo "$(tr '\n' ' ' < "$res/info.displayconfig")$([ ! -e "$res/hidpi" ] || echo hidpi)"; }
+works hidpi off # it is off
+config 1512 982 60 false true true
+works hidpi on
+expect "borderless, on" '3024 1964 60 false true true hidpi' "$(display)"
+works hidpi on # again
+expect "borderless, on twice" '3024 1964 60 false true true hidpi' "$(display)"
+works hidpi off
+expect "borderless, off" '1512 982 60 false true true ' "$(display)"
+config 1280 720 144 false false false
+works hidpi on
+expect "a window, on" '2560 1440 144 false false false hidpi' "$(display)"
+works hidpi off
+expect "a window, off" '1280 720 144 false false false ' "$(display)"
+config 1512 982 60 true false true
+works hidpi on
+expect "fullscreen, on" '1512 982 60 true false true hidpi' "$(display)"
+rm "$res/hidpi" "$res/info.displayconfig"
+works hidpi on # before the first start of the game
+[ -e "$res/hidpi" ] && [ ! -e "$res/info.displayconfig" ] || die "expected only the file hidpi"
+rm "$res/hidpi"
+config nonsense
+refuses "cannot read info.displayconfig" hidpi on
+STS_SCREEN='1920 1080 1' refuses "no HiDPI display" hidpi on
+unset STS_SCREEN
+echo "OK: hidpi"
+
+setup
 refuses "to go back to" restore
 refuses "not an arm64 app" install "$stock"
 tail -f "$res/desktop-1.0.jar" > /dev/null &

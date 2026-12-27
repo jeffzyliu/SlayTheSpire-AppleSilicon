@@ -37,15 +37,13 @@ To build again later, the scripts need the original game: rename the first `Slay
 
 The game's own "Borderless Fullscreen" works with this build: it covers the menu bar and the Dock while you play, and gets out of the way when you switch to something else. In the stock game it does not; players of that can use [my mod](https://github.com/jeffzyliu/SlayTheSpire-Mac-BorderlessFullscreenMod).
 
-On a HiDPI display, such as Retina, the game draws in the resolution that macOS shows, for example 1920 x 1080 on a 4K display, and macOS enlarges the picture. HiDPI mode draws in all pixels of the display instead. It is off until you make an empty file named `hidpi` next to your saves:
+On a HiDPI display, such as Retina, the game draws in the resolution that macOS shows, for example 1920 x 1080 on a 4K display, and macOS enlarges the picture. HiDPI mode draws in all pixels of the display instead. It is off at first:
 
 ```
-touch ~/Library/Application\ Support/Steam/steamapps/common/SlayTheSpire/SlayTheSpire.app/Contents/Resources/hidpi
+./sts hidpi on    # or off
 ```
 
-The next time, the game opens in a small window, because its saved size now counts in smaller pixels. Turn "Borderless Fullscreen" off and on again in its settings and restart it. The other option, "Fullscreen", keeps the lower resolution, because the game does not know the higher one there.
-
-To turn the mode off, quit the game, delete `hidpi` and also `info.displayconfig` next to it, which holds the saved size, and choose your display settings again.
+Quit the game before. The command makes or removes an empty file `hidpi` next to your saves and fits the size that the game has saved. If you change the main display or its resolution later, choose "Borderless Fullscreen" again in the settings of the game and restart it. The other option, "Fullscreen", keeps the lower resolution, because the game does not accept the higher one there.
 
 ## Limitations
 

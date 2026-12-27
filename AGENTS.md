@@ -13,6 +13,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 | `./sts bench [ROUNDS]` | measures speed, energy and memory against the Intel game | a built app, the stock app, Rosetta |
 | `./sts backup-saves` | copies the saves out of the apps in the Steam folder | |
 | `./sts install [APP]`, `./sts restore` | puts an app into the Steam folder with the player's data, and goes back. Only the user runs these | a built app |
+| `./sts hidpi on\|off [APP]` | switches the HiDPI mode of an app. Without APP, it changes the app in the Steam folder: only the user runs it so | an arm64 app |
 
 `components/NAME/build.sh` builds one component. A failed component leaves its log in `work/logs/NAME.log`.
 

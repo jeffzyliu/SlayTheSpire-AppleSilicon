@@ -30,12 +30,11 @@ Update this file with every step. It is the place where work stops and starts ag
 
 ## Next, in this order
 
-- [ ] 11. HiDPI mode, LWJGL patch 08, off by default, switched on by an empty file `hidpi` next to the saves (see the README). Built and tested;
+- [ ] 11. HiDPI mode, LWJGL patch 08, off by default, switched on by an empty file `hidpi` next to the saves. Built and tested;
   the user still has to judge it. Tested on a 4K display that shows 1920 x 1080: borderless, a window, the sizes in the options menu, the mouse,
   and the game with 17 mods at 3840 x 2160. The states of the game are the same as in the Intel game. Not tested: the built-in display as the
   main one, and moving the window to a display with another scale.
-  - The options menu offers the size in pixels by itself. After switching the mode on or off, the saved size does not fit, and the player has
-    to choose it again. A command `./sts hidpi on|off` could do both.
+  - The options menu offers the size in pixels by itself. `./sts hidpi on|off` switches the mode and fits the saved size.
   - "Fullscreen" stays at the lower resolution; see `components/lwjgl/README.md`.
   - The `useHDPI` of libGDX is no way: the game takes its layout from `info.displayconfig`, so layout and mouse would not fit.
   - The cost is in `docs/benchmark.md`.

@@ -8,9 +8,10 @@
 #   ./sts backup-saves [FOLDER]         copy the saves out of the apps in the Steam folder
 #   ./sts install [APP]                 put the app into the Steam folder, with your saves, settings and mods
 #   ./sts restore                       go back to the app that was there before, again with your saves
+#   ./sts hidpi on|off [APP]            draw in all pixels of a HiDPI display, or not; APP: the one in the Steam folder
 #
 # STOCK.app is only read. Default: ./SlayTheSpire-stock.app, else the game in the Steam folder.
-# APP and NEW.app default to ./SlayTheSpireArm.app.
+# Elsewhere, APP and NEW.app default to ./SlayTheSpireArm.app.
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
@@ -20,5 +21,6 @@ case "${1:-}" in
   bench) shift; exec tests/bench.sh "$@";;
   backup-saves) shift; exec scripts/backup-saves.sh "$@";;
   install|restore) exec scripts/install.sh "$@";;
-  *) sed -n '2,14s/^# \{0,1\}//p' "$0" >&2; exit 2;;
+  hidpi) shift; exec scripts/hidpi.sh "$@";;
+  *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2;;
 esac
