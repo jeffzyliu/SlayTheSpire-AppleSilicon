@@ -17,10 +17,56 @@ mac_flags=(-arch arm64 -mmacosx-version-min=11.0) # for clang
 stock_hashes=$root/tests/reference/stock-2.3.4.sha256
 stock_functions=$root/tests/reference/stock-2.3.4.functions # lines "JAR LIBRARY" and "JAR LIBRARY FUNCTION"
 
-stock=${STOCK_APP:-$root/SlayTheSpire-stock.app}
-[ -n "${STOCK_APP:-}" ] || [ -d "$stock" ] || stock="$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire/SlayTheSpire.app"
+game_folder=${STS_GAME_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire}
+kept_stock=$root/SlayTheSpire-stock.app # ./sts build puts it there
+stock=${STOCK_APP:-$kept_stock}
+[ -n "${STOCK_APP:-}" ] || [ -d "$stock" ] || stock=$game_folder/SlayTheSpire.app
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+need_game_folder() { [ -d "$game_folder" ] || die "no folder $game_folder. If your Steam library is elsewhere, set STS_GAME_DIR to the folder of the game in it."; }
+
+need_stock() {
+  [ -d "$stock" ] || die "no stock app at $stock"
+  (cd "$stock" && shasum -a 256 -c --quiet "$stock_hashes" 2> /dev/null) ||
+    die "$stock is not the stock Steam app, version 2.3.4 (the files above differ). Name the original: STOCK_APP=path/to/the.app"
+}
+
+# What the game does not bring along in Contents/Resources belongs to the player: saves, settings, statistics, mods, and what mods write
+player_items() {  # APP
+  local shipped
+  shipped=$(sed -n 's|.*Contents/Resources/\([^/]*\).*|\1|p' "$stock_hashes" | sort -u)
+  (cd "$1/Contents/Resources" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | { grep -vxF "$shipped" || true; } | LC_ALL=C sort)
+}
+
+# The files in an app that the stock app does not have
+foreign_files() {  # APP
+  (cd "$1" && find . ! -type d | sed 's|^\./||' | LC_ALL=C sort) | LC_ALL=C comm -23 - <(sed 's/^[0-9a-f]* *//' "$stock_hashes" | LC_ALL=C sort)
+}
+
+# The stock app without what a player, a mod or the Finder left in it. The original may be a link, and stays as it is.
+clone_stock() {  # TARGET
+  discard "$1"
+  cp -RcH "$stock" "$1"
+  make_writable "$1"
+  while IFS= read -r file; do rm -f "$1/$file"; done < <(foreign_files "$1")
+  find "$1/Contents/Resources" -mindepth 2 -type d -empty -delete
+}
+
+# A copy keeps the locks and the permissions of the player's files, and then nobody could delete it
+make_writable() {  # APP
+  chflags -R nouchg "$1"
+  find "$1" -type d ! -perm -u+w -exec chmod u+w {} +
+}
+discard() {  # APP
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  [ -L "$1" ] || make_writable "$1"
+  rm -rf "$1"
+}
+
+has_hidpi_mode() { unzip -p "$1" liblwjgl.dylib | LC_ALL=C grep -ac hidpi > /dev/null; } # GAME JAR
+
+jar_entries() { unzip -v "$1" | awk 'NR > 3 && NF >= 8 {print $7, $8}' | LC_ALL=C sort; } # lines "CHECKSUM NAME"
 
 # fetch URL SHA [NAME]: download once, check the SHA-256 or SHA-512 every time, and set $fetched to the path. It does not
 # print the path, because bash goes on after a failure inside "$(fetch …)" when that is an argument.

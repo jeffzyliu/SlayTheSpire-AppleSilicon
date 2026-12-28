@@ -288,7 +288,11 @@ jar of the mod tools. A jar stores the time of each file; with a fixed time, the
 
 ```bash
 app=$hand/SlayTheSpireArm.app
-cp -R SlayTheSpire-stock.app "$app"
+cp -RH SlayTheSpire-stock.app "$app" # -H: it may be a link; without it, the next commands would change the original
+# leave out what the stock app does not bring along, such as saves and settings
+(cd "$app" && find . ! -type d | sed 's|^\./||' | sort | comm -23 - <(sed 's/^[0-9a-f]* *//' "$root/tests/reference/stock-2.3.4.sha256" | sort) |
+  while IFS= read -r file; do rm -f "$file"; done)
+find "$app/Contents/Resources" -mindepth 2 -type d -empty -delete
 clang -Wall -Werror -O2 -arch arm64 -mmacosx-version-min=11.0 components/launcher/launcher.c -o "$app/Contents/MacOS/SlayTheSpire"
 rm -r "$app/Contents/Resources/jre"
 cp -R "$JAVA_HOME/jre" "$app/Contents/Resources/jre"

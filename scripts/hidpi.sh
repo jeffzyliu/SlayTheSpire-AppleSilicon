@@ -3,15 +3,20 @@
 # Usage: scripts/hidpi.sh on|off [APP]   APP: default the game in the Steam folder
 # Borderless fullscreen gets the size of the main display, a window keeps its size on the screen. True fullscreen keeps its
 # resolution, because the game does not accept the higher one there. STS_GAME_DIR names another game folder.
+# "off" also works on an app without this mode, to repair the size.
 mode=${1:-}
 case $mode in on|off) ;; *) sed -n '3p' "$0" >&2; exit 2;; esac
-app=${2:-${STS_GAME_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire}/SlayTheSpire.app}
-app=$(cd "$app" && pwd -P) || exit 1
+app=''
+if [ -n "${2:-}" ]; then app=$(cd "$2" && pwd -P) || exit 1; fi
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
+if [ -z "$app" ]; then
+  need_game_folder
+  app=$(cd "$game_folder/SlayTheSpire.app" && pwd -P) || exit 1
+fi
 cd "$app/Contents/Resources"
 [ -f "$game_jar" ] || die "$app is not a Slay the Spire app"
-unzip -p "$game_jar" liblwjgl.dylib | LC_ALL=C grep -ac hidpi > /dev/null ||
+[ "$mode" = off ] || has_hidpi_mode "$game_jar" ||
   die "$app has no HiDPI mode; install an app from ./sts build first"
 ! lsof -t -- "$game_jar" > /dev/null 2>&1 || die "the game is running from $app; quit it first"
 [ "$mode" = on ] || [ -e hidpi ] || { echo "HiDPI mode is off already."; exit 0; }
@@ -40,8 +45,9 @@ if [ -f "$config" ]; then
       for (i = 1; i <= 6; i++) print line[i]
     }' "$config" > "$config.new" || { rm -f "$config.new"; die "cannot read $config; start the game once, or delete that file"; }
 fi
-if [ "$mode" = on ]; then touch hidpi; else rm hidpi; fi
+# the size first: if this is cut off here, the same command again finishes it (but changes the size of a window twice)
 [ ! -f "$config.new" ] || mv "$config.new" "$config"
+if [ "$mode" = on ]; then touch hidpi; else rm hidpi; fi
 echo "HiDPI mode is $mode.$([ ! -f "$config" ] || echo " The game will use $(sed -n 1p "$config") x $(sed -n 2p "$config").")"
 [ "$mode" = off ] || [ "$(sed -n 4p "$config" 2> /dev/null)" != true ] ||
   echo "The game is set to Fullscreen, which stays at the lower resolution. Choose Borderless Fullscreen in its settings."
