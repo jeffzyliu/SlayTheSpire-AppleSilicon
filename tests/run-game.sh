@@ -60,10 +60,11 @@ if [ "${STS_BENCH:-}" = 1 ]; then
 else
   tests/window/build-desktop.sh "$run/desktop.dylib"
   libraries+=("$run/desktop.dylib")
+  export STAND_IN_FOCUS=1 # the stock app does not ask for the focus, and the controller library needs it
   options+=(-Dapple.awt.UIElement=true)
 fi
 if [ -n "${STS_CONTROLLERS:-}" ]; then
-  clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework AppKit -framework IOKit \
+  clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework CoreFoundation -framework IOKit \
     -o "$run/controller.dylib" tests/controller/controller.m
   libraries+=("$run/controller.dylib")
   options+=(-Dharness.controllers=true)

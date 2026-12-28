@@ -11,7 +11,8 @@ about 1 of 25 runs: `tests/test-window.sh --runs 100 --real`.
 
 Patches 03 to 06 repair borderless fullscreen on the Mac. The game gets that mode by opening a window without a frame at the size of the main
 display. Patch 04 also hides the arrow of macOS in windows with
-a frame. Do not make it wait for an event: none comes when another program changes the pointer. `tests/test-borderless.sh` checks them. Do not use `setPresentationOptions` for this: it hides the menu bar on all displays.
+a frame. Do not make it wait for an event: none comes when another program changes the pointer. `tests/test-borderless.sh` checks them;
+the cursor rectangles of patch 04, for windows with a frame, only with `--real`. Do not use `setPresentationOptions` for this: it hides the menu bar on all displays.
 
 The idea comes from `https://github.com/shadowfacts/lwjgl2-arm64`, which patches the development version after 2.9.3 and also changes Java code.
 

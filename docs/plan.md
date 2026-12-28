@@ -7,8 +7,7 @@ The app builds with one command and passes its tests. The user plays with it, fr
 ## Open
 
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
-- [ ] Use the stand-in desktop of `tests/window` in `verify.sh` of the BorderlessFullscreen mod, then update the version of this repo that
-  LighterSpire's tests use.
+- [ ] Update the version of this repo that LighterSpire's tests use, so that they too play on the stand-in desktop.
 - Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
   replacement of `jre/bin/java` could correct that.
 

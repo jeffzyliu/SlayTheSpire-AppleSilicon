@@ -14,7 +14,7 @@ clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/harness/ba
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/watch.m
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/other.m
 tests/window/build-desktop.sh work/ci.bin
-clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework AppKit -framework IOKit -o work/ci.bin tests/controller/controller.m
+clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework CoreFoundation -framework IOKit -o work/ci.bin tests/controller/controller.m
 rm -rf "$out"
 for component in java launcher libgdx lwjgl openal jinput jna discord; do # steamworks4j needs the SDK
   echo "== $component"

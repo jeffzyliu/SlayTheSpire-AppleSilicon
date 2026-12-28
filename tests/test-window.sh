@@ -8,9 +8,12 @@
 # macOS makes a program wait depends on the display.
 # shellcheck source=tests/window/probe.sh
 source "$(dirname "$0")/window/probe.sh"
-runs=3 bad=0
-if [ "${1:-}" = --runs ]; then runs=$2; shift 2; fi
-prepare_probe window WindowProbe "$@"
+runs=10 bad=0 arguments=() # the stock library gets through more than half of the runs
+while [ $# -gt 0 ]; do
+  case $1 in --runs) runs=$2; shift;; *) arguments+=("$1");; esac
+  shift
+done
+prepare_probe window WindowProbe ${arguments[@]+"${arguments[@]}"}
 
 for run in $(seq "$runs"); do
   { (exec_probe "$dir/$run.txt") || true; } 2> /dev/null # bash reports a crash there

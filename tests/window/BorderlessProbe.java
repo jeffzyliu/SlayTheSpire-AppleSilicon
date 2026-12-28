@@ -44,7 +44,6 @@ public class BorderlessProbe {
         report("after another program showed the arrow");
 
         StandInDesktop.otherApp(true);
-        StandInDesktop.showArrow();
         draw(300);
         StandInDesktop.click();
         report("after a click");

@@ -1,28 +1,42 @@
 // Test only: loaded into a program with DYLD_INSERT_LIBRARIES, so that a test of its window needs neither the focus nor the mouse of
 // the Mac. The window is real, but transparent and deaf to clicks. The focus and the pointer exist only in here; StandInDesktop.java
-// moves them. The program gets the focus only if it asks for it, as with macOS. This cannot show what macOS does by itself.
+// moves them. The program gets the focus only if it asks for it, as with macOS, or from the start with $STAND_IN_FOCUS. This cannot show
+// what macOS does by itself.
 // The program ends with an error if it reaches the real focus all the same.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 #import <dlfcn.h>
 #import <objc/runtime.h>
+#import "../harness/old_library.h"
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
 #define INTERPOSE(mine, original) \
 	__attribute__((used, section("__DATA,__interpose"))) static const struct { const void *a, *b; } interpose_##original = {(const void *)mine, (const void *)original}
 
 static BOOL app_active, under_palette;
-static __weak NSWindow *front;
+static NSPointerArray *windows; // weak, those that asked for the keyboard; the last visible one has it, so a window that closes gives it back
+static __weak NSWindow *notified;
 static NSPoint mouse = {-1, -1}; // from the bottom left, as AppKit counts
 static NSCursor *pointer;
+static int hides; // macOS counts them too
 
-static NSWindow *key_window(void) { return app_active && !under_palette && front.isVisible ? front : nil; }
+static void hide_pointer(void) { hides++; }
+static void unhide_pointer(void) { if (hides > 0) hides--; }
 
-static void change_focus(void (^change)(void)) {
-	NSWindow *before = key_window();
-	change();
-	NSWindow *after = key_window();
+static NSWindow *front(void) {
+	for (NSUInteger i = windows.count; i > 0; i--) {
+		NSWindow *window = [windows pointerAtIndex:i - 1];
+		if (window.isVisible) return window;
+	}
+	return nil;
+}
+
+static NSWindow *key_window(void) { return app_active && !under_palette ? front() : nil; }
+
+static void focus_changed(void) {
+	NSWindow *before = notified, *after = key_window();
 	if (before == after) return;
+	notified = after;
 	if (before) [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidResignKeyNotification object:before];
 	if (after) [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidBecomeKeyNotification object:after];
 }
@@ -39,23 +53,46 @@ static void change_focus(void (^change)(void)) {
 - (BOOL)standIn_setActivationPolicy:(NSApplicationActivationPolicy)policy {
 	return [self standIn_setActivationPolicy:NSApplicationActivationPolicyAccessory];
 }
-- (void)standIn_activateIgnoringOtherApps:(BOOL)ignore { change_focus(^{ app_active = YES; }); }
+- (void)standIn_activateIgnoringOtherApps:(BOOL)ignore {
+	app_active = YES;
+	focus_changed();
+}
 - (NSWindow *)standIn_keyWindow { return key_window(); }
 @end
 
 @implementation NSWindow (StandIn)
 - (BOOL)standIn_isKeyWindow { return self == key_window(); }
+- (instancetype)standIn_initWithContentRect:(NSRect)rect styleMask:(NSWindowStyleMask)style backing:(NSBackingStoreType)backing defer:(BOOL)defer {
+	NSWindow *window = [self standIn_initWithContentRect:rect styleMask:style backing:backing defer:defer];
+	window.alphaValue = 0;
+	window.ignoresMouseEvents = YES;
+	return window;
+}
+- (void)standIn_setAlphaValue:(CGFloat)alpha { [self standIn_setAlphaValue:0]; }
+- (void)standIn_setIgnoresMouseEvents:(BOOL)ignores { [self standIn_setIgnoresMouseEvents:YES]; }
+- (void)standIn_makeKeyWindow {
+	[windows addPointer:(__bridge void *)self];
+	focus_changed();
+}
 - (void)standIn_makeKeyAndOrderFront:(id)sender {
-	self.alphaValue = 0;
-	self.ignoresMouseEvents = YES;
-	change_focus(^{
-		[self orderFrontRegardless];
-		front = self;
-	});
+	[self orderFrontRegardless];
+	[self makeKeyWindow];
+}
+- (void)standIn_orderFront:(id)sender {
+	[self standIn_orderFront:sender];
+	focus_changed();
+}
+- (void)standIn_orderOut:(id)sender {
+	[self standIn_orderOut:sender];
+	focus_changed();
+}
+- (void)standIn_close {
+	[self standIn_close];
+	focus_changed();
 }
 - (NSPoint)standIn_mouseLocationOutsideOfEventStream { return [self convertPointFromScreen:mouse]; }
 + (NSInteger)standIn_windowNumberAtPoint:(NSPoint)point belowWindowWithWindowNumber:(NSInteger)number {
-	return front.isVisible && NSPointInRect(point, front.frame) ? front.windowNumber : 0;
+	return NSPointInRect(point, front().frame) ? front().windowNumber : 0;
 }
 @end
 
@@ -81,6 +118,8 @@ static void change_focus(void (^change)(void)) {
 
 @implementation NSCursor (StandIn)
 - (void)standIn_set { pointer = self; }
++ (void)standIn_hide { hide_pointer(); }
++ (void)standIn_unhide { unhide_pointer(); }
 @end
 
 static double screen_height(void) { return NSScreen.screens[0].frame.size.height; }
@@ -90,10 +129,26 @@ static CGError warp(CGPoint point) {
 	return kCGErrorSuccess;
 }
 static CGError move(CGDirectDisplayID display, CGPoint point) { return warp(point); }
+static CGError hide(CGDirectDisplayID display) { hide_pointer(); return kCGErrorSuccess; }
+static CGError show(CGDirectDisplayID display) { unhide_pointer(); return kCGErrorSuccess; }
+static CGError associate(boolean_t connected) { return kCGErrorSuccess; }
 static OSStatus transform(const ProcessSerialNumber *process, ProcessApplicationTransformState state) { return noErr; }
 INTERPOSE(warp, CGWarpMouseCursorPosition);
 INTERPOSE(move, CGDisplayMoveCursorToPoint);
+INTERPOSE(hide, CGDisplayHideCursor);
+INTERPOSE(show, CGDisplayShowCursor);
+INTERPOSE(associate, CGAssociateMouseAndMouseCursorPosition);
 INTERPOSE(transform, TransformProcessType);
+
+#ifdef __x86_64__
+static void redirect(const struct mach_header *header, intptr_t slide) {
+	const struct replacement functions[] = {
+		{"_CGWarpMouseCursorPosition", warp}, {"_CGDisplayMoveCursorToPoint", move}, {"_CGDisplayHideCursor", hide},
+		{"_CGDisplayShowCursor", show}, {"_CGAssociateMouseAndMouseCursorPosition", associate},
+	};
+	replace_imports(header, slide, "liblwjgl", functions, sizeof functions / sizeof *functions);
+}
+#endif
 
 static void exchange(Class class, SEL original, SEL mine) {
 	method_exchangeImplementations(class_getInstanceMethod(class, original), class_getInstanceMethod(class, mine));
@@ -108,11 +163,20 @@ __attribute__((constructor)) static void start(void) {
 	// macOS removes the variable when a program of its own, such as perl, starts; then the real pointer would move
 	if (dlsym(RTLD_DEFAULT, "CGWarpMouseCursorPosition") != (void *)warp) stop("not loaded at the start of the program");
 
+	windows = [NSPointerArray weakObjectsPointerArray];
+	app_active = getenv("STAND_IN_FOCUS") != NULL;
 	exchange(NSApplication.class, @selector(setActivationPolicy:), @selector(standIn_setActivationPolicy:));
 	exchange(NSApplication.class, @selector(activateIgnoringOtherApps:), @selector(standIn_activateIgnoringOtherApps:));
 	exchange(NSApplication.class, @selector(keyWindow), @selector(standIn_keyWindow));
 	exchange(NSWindow.class, @selector(isKeyWindow), @selector(standIn_isKeyWindow));
+	exchange(NSWindow.class, @selector(initWithContentRect:styleMask:backing:defer:), @selector(standIn_initWithContentRect:styleMask:backing:defer:));
+	exchange(NSWindow.class, @selector(setAlphaValue:), @selector(standIn_setAlphaValue:));
+	exchange(NSWindow.class, @selector(setIgnoresMouseEvents:), @selector(standIn_setIgnoresMouseEvents:));
+	exchange(NSWindow.class, @selector(makeKeyWindow), @selector(standIn_makeKeyWindow));
+	exchange(NSWindow.class, @selector(orderFront:), @selector(standIn_orderFront:));
 	exchange(NSWindow.class, @selector(makeKeyAndOrderFront:), @selector(standIn_makeKeyAndOrderFront:));
+	exchange(NSWindow.class, @selector(orderOut:), @selector(standIn_orderOut:));
+	exchange(NSWindow.class, @selector(close), @selector(standIn_close));
 	exchange(NSWindow.class, @selector(mouseLocationOutsideOfEventStream), @selector(standIn_mouseLocationOutsideOfEventStream));
 	exchange(object_getClass(NSWindow.class), @selector(windowNumberAtPoint:belowWindowWithWindowNumber:),
 	         @selector(standIn_windowNumberAtPoint:belowWindowWithWindowNumber:));
@@ -120,7 +184,15 @@ __attribute__((constructor)) static void start(void) {
 	exchange(NSView.class, @selector(exitFullScreenModeWithOptions:), @selector(standIn_exitFullScreenModeWithOptions:));
 	exchange(object_getClass(NSEvent.class), @selector(mouseLocation), @selector(standIn_mouseLocation));
 	exchange(NSCursor.class, @selector(set), @selector(standIn_set));
+	exchange(object_getClass(NSCursor.class), @selector(hide), @selector(standIn_hide));
+	exchange(object_getClass(NSCursor.class), @selector(unhide), @selector(standIn_unhide));
+#ifdef __x86_64__
+	_dyld_register_func_for_add_image(redirect);
+#endif
 
+	for (NSString *name in @[NSWindowDidMiniaturizeNotification, NSWindowDidDeminiaturizeNotification]) {
+		[NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) { focus_changed(); }];
+	}
 	[NSWorkspace.sharedWorkspace.notificationCenter addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil queue:nil
 	                                                        usingBlock:^(NSNotification *note) {
 		NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
@@ -133,20 +205,34 @@ __attribute__((constructor)) static void start(void) {
 static void on_main_thread(void (^block)(void)) { dispatch_sync(dispatch_get_main_queue(), block); }
 
 static NSEvent *mouse_event(NSEventType type) {
-	return [NSEvent mouseEventWithType:type location:[front convertPointFromScreen:mouse] modifierFlags:0
-	                         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:front.windowNumber context:nil
+	return [NSEvent mouseEventWithType:type location:[front() convertPointFromScreen:mouse] modifierFlags:0
+	                         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:front().windowNumber context:nil
 	                       eventNumber:0 clickCount:1 pressure:1];
 }
 
-void stand_in_other_app(bool active) { on_main_thread(^{ change_focus(^{ app_active = !active; }); }); }
-void stand_in_palette(bool open) { on_main_thread(^{ change_focus(^{ under_palette = open; }); }); }
 void stand_in_show_arrow(void) { on_main_thread(^{ pointer = NSCursor.arrowCursor; }); }
+
+// what takes the focus also shows its own pointer
+void stand_in_other_app(bool active) {
+	on_main_thread(^{
+		app_active = !active;
+		focus_changed();
+	});
+	if (active) stand_in_show_arrow();
+}
+void stand_in_palette(bool open) {
+	on_main_thread(^{
+		under_palette = open;
+		focus_changed();
+	});
+	if (open) stand_in_show_arrow();
+}
 
 /** x, y: points from the top left of the main display. */
 void stand_in_move_mouse(double x, double y) {
 	on_main_thread(^{
 		warp(CGPointMake(x, y));
-		[front.contentView mouseMoved:mouse_event(NSEventTypeMouseMoved)];
+		[front().contentView mouseMoved:mouse_event(NSEventTypeMouseMoved)];
 	});
 }
 
@@ -154,11 +240,12 @@ void stand_in_move_mouse(double x, double y) {
 void stand_in_click(void) {
 	on_main_thread(^{
 		NSEvent *down = mouse_event(NSEventTypeLeftMouseDown);
-		BOOL arrives = key_window() || [front.contentView acceptsFirstMouse:down];
-		change_focus(^{ app_active = YES; });
+		BOOL arrives = key_window() || [front().contentView acceptsFirstMouse:down];
+		app_active = YES;
+		focus_changed();
 		if (!arrives) return;
-		[front.contentView mouseDown:down];
-		[front.contentView mouseUp:mouse_event(NSEventTypeLeftMouseUp)];
+		[front().contentView mouseDown:down];
+		[front().contentView mouseUp:mouse_event(NSEventTypeLeftMouseUp)];
 	});
 }
 
@@ -167,7 +254,7 @@ void stand_in_type(const char *text, int key_code) {
 	on_main_thread(^{
 		for (NSEventType type = NSEventTypeKeyDown; type <= NSEventTypeKeyUp; type++) {
 			NSEvent *event = [NSEvent keyEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
-			                              windowNumber:front.windowNumber context:nil characters:characters
+			                              windowNumber:front().windowNumber context:nil characters:characters
 			               charactersIgnoringModifiers:characters isARepeat:NO keyCode:key_code];
 			if (type == NSEventTypeKeyDown) [key_window().firstResponder keyDown:event];
 			else [key_window().firstResponder keyUp:event];
@@ -179,16 +266,20 @@ void stand_in_type(const char *text, int key_code) {
 int stand_in_window_level(void) {
 	__block int level = -1;
 	on_main_thread(^{
-		NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow, (CGWindowID)front.windowNumber));
+		NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow, (CGWindowID)front().windowNumber));
 		if (windows.count) level = [windows[0][(id)kCGWindowLayer] intValue];
 	});
 	return level;
 }
 
+double stand_in_mouse_x(void) { return mouse.x; }
+double stand_in_mouse_y(void) { return screen_height() - mouse.y; }
+
 bool stand_in_pointer_visible(void) {
 	__block bool visible = true;
 	on_main_thread(^{
-		if (!pointer) return;
+		if (hides > 0) visible = false;
+		if (hides > 0 || !pointer) return;
 		visible = false;
 		NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:pointer.image.TIFFRepresentation];
 		for (NSInteger y = 0; y < bitmap.pixelsHigh; y++)
