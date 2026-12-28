@@ -84,7 +84,8 @@ insert=()
 [ ${#libraries[@]} = 0 ] || insert=(env "DYLD_INSERT_LIBRARIES=$(IFS=:; echo "${libraries[*]}")")
 user_home=$HOME
 rc=0
-(cd "$run/game" && exec env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
+limit=300 # seconds; ModTheSpire stays open, for example, when a patch of a mod does not fit
+(cd "$run/game" && exec perl -e 'alarm shift; exec @ARGV or die' "$limit" env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
   ${insert[@]+"${insert[@]}"} jre/bin/java -Xmx1G -Duser.home="$run/home" -Djava.io.tmpdir="$run/tmp" \
   -Dharness.out="$run/out" -Dharness.seed="$seed" -Dharness.floors="$floors" \
   ${options[@]+"${options[@]}"} "${program[@]}") > "$run/game.log" 2>&1 &
@@ -97,6 +98,7 @@ fi
 wait "$game" || rc=$?
 trap - EXIT
 
+[ "$rc" != 142 ] || { tail -20 "$run/game.log" >&2; echo "$label: the game did not end within $limit seconds; see $run/game.log" >&2; exit 1; }
 [ -f "$run/out/result.txt" ] || { echo "$label: no result (exit $rc); see $run/game.log" >&2; exit 1; }
 sed "s/^/$label: /" "$run/out/result.txt"
 # mods may report errors that are not ours; tests/test-mods.sh compares them with those of the Intel game

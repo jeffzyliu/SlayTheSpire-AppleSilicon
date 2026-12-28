@@ -8,3 +8,5 @@ user's borderless fullscreen mod calls AppKit through it.
   native `Makefile` is replaced with the one of JNA 5.8.0, the first with a section for arm64 Macs.
 - libffi is built without `.cfi` directives. Whether that affects stack traces through its frames was not checked.
 - `tests/test-discord.sh` tests it with the Discord classes of the game: structures, texts, and callbacks from C to Java.
+- A mod that calls a C function with a variable number of arguments, such as `printf`, through `Function.invoke` gets wrong values on arm64.
+  A Java interface that declares `Object...` works. arm64 Macs pass such arguments in another way, and `Function.invoke` cannot know.

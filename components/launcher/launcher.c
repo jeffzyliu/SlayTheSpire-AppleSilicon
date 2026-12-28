@@ -1,6 +1,6 @@
 // Replacement for the x86_64 Rust launcher. Reads launcher_opts.toml next to the
 // executable (program, args, working_dir), chdirs, and execs the JRE.
-// shortcut: toml parsing is `key = "str"` / `key = ["a", "b"]` (array may span lines) only; no escapes, no `#` comments inside arrays. Upgrade to a real toml parser if the file grows.
+// shortcut: toml parsing is `key = "str"` / `key = ["a", "b"]` (array may span lines) only, in double quotes; no escapes, no `]` inside a string, no `#` comments inside arrays. Upgrade to a real toml parser if the file grows.
 #include <limits.h>
 #include <mach-o/dyld.h>
 #include <stdio.h>
@@ -30,13 +30,15 @@ static void parse(char *p) {
         char *eol = p + strcspn(p, "\r\n");
         char *next = *eol ? eol + 1 : eol;
         *eol = 0;
-        char *eq = strchr(p, '=');
-        if (eq && p[0] != '#') {
+        char *key = p + strspn(p, " \t");
+        char *eq = strchr(key, '=');
+        if (eq) {
             *eq = 0;
+            key[strcspn(key, " \t")] = 0;
             char *val = eq + 1;
-            if (strstr(p, "program")) program = next_str(&val);
-            else if (strstr(p, "working_dir")) workdir = next_str(&val);
-            else if (strstr(p, "args")) {
+            if (!strcmp(key, "program")) program = next_str(&val);
+            else if (!strcmp(key, "working_dir")) workdir = next_str(&val);
+            else if (!strcmp(key, "args")) {
                 // The array may continue on later lines: scan up to the closing ']'.
                 char *end = strchr(val, '[');
                 end = strchr(end ? end : val, ']');

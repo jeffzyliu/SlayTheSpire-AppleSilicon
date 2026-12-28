@@ -12,3 +12,5 @@ Two groups of options in `build.sh` matter:
 
 `tests/test-sound.sh` asks for the headphone filter, which must not be there, and records a scripted game with the stock app and with this one: loudness and tone are alike. A real loudspeaker was not
 tested.
+
+One known difference: a mono sound is 5 dB quieter than in the stock library. The game has only stereo sounds; a mod may have others.
