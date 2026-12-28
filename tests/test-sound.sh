@@ -10,7 +10,7 @@ filter=$root/work/runs/headphone-filter
 mkdir -p "$filter"
 unzip -qo "$app/Contents/Resources/$game_jar" openal.dylib -d "$filter"
 clang -Wall -Werror -Wno-deprecated-declarations -o "$filter/check" tests/sound/no_headphone_filter.c
-"$filter/check" "$filter/openal.dylib" || die "OpenAL would change the sound for headphones"
+"$filter/check" "$filter/openal.dylib" || die "OpenAL must have no headphone filter"
 
 for run in "sound-stock:$stock" "sound-app:$app"; do
   STS_SOUND=1 STS_FPS=60 tests/run-game.sh "${run#*:}" "${run%%:*}" ARM64 3 > /dev/null
