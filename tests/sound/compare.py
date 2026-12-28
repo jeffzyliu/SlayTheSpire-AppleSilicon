@@ -14,7 +14,8 @@ def read(path):
     code, scale = {(1, 16): ("h", 32768.0), (3, 32): ("f", 1.0), (1, 32): ("i", 2147483648.0)}[(kind, bits)]
     samples = array.array(code)
     samples.frombytes(body[:len(body) // (bits // 8 * channels) * (bits // 8 * channels)])
-    return rate, [sum(samples[i:i + channels]) / channels / scale for i in range(0, len(samples), channels)]
+    left, right = samples[::channels], samples[channels - 1::channels]
+    return rate, [v / scale for v in left], [v / scale for v in right]
 
 
 def fft(x):
@@ -30,8 +31,22 @@ def db(power):
     return 10 * math.log10(power + 1e-12)
 
 
+def levels(x, rate):  # one per second
+    return [db(sum(v * v for v in x[i:i + rate:4]) / (rate / 4)) for i in range(0, len(x) - rate, rate)]
+
+
+def likeness(a, b):  # 1: the same course, 0: nothing in common; the recordings start up to some seconds apart
+    def at(shift):
+        pairs = list(zip(a[max(0, shift):], b[max(0, -shift):]))
+        mean = [sum(p[i] for p in pairs) / len(pairs) for i in (0, 1)]
+        spread = [sum((p[i] - mean[i]) ** 2 for p in pairs) for i in (0, 1)]
+        return sum((p - mean[0]) * (q - mean[1]) for p, q in pairs) / math.sqrt(spread[0] * spread[1] + 1e-9)
+    return max(map(at, range(-6, 7)))
+
+
 def describe(path):
-    rate, x = read(path)
+    rate, left, right = read(path)
+    x = [(l + r) / 2 for l, r in zip(left, right)]
     seconds = len(x) / rate
     level = db(sum(v * v for v in x) / max(len(x), 1))
     size, edges = 4096, (0, 150, 400, 1000, 2500, 6000, 16000)
@@ -45,19 +60,26 @@ def describe(path):
     total = sum(bands) or 1
     silent = sum(max(map(abs, x[i:i + rate // 2]), default=0) < 1e-4 for i in range(0, len(x), rate // 2)) / max(1, len(x) // (rate // 2))
     clipped = sum(abs(v) > 0.999 for v in x)
+    course = levels(left, rate)
+    courses[path] = course, [r - l for l, r in zip(course, levels(right, rate))]
     return {"seconds": seconds, "level dB": level, "peak": max(map(abs, x), default=0), "silent part": silent,
             "clipped samples": clipped, "tone dB": [db(b / total) for b in bands]}
 
 
+courses = {}  # of the loudness, and of the difference between right and left
 stock, app = describe(sys.argv[1]), describe(sys.argv[2])
 for key in stock:
     show = lambda v: " ".join("%.1f" % i for i in v) if isinstance(v, list) else "%.3g" % v
     print("%-16s stock %-40s app %s" % (key, show(stock[key]), show(app[key])))
 problems = []
+for what, a, b in zip(("the loudness over time", "the difference between left and right"), *(courses[path] for path in sys.argv[1:3])):
+    print("%-38s likeness %.2f" % (what, likeness(a, b)))
+    if likeness(a, b) < 0.6:
+        problems.append(what + " is another")
 if stock["level dB"] < -60:
     problems.append("the stock recording is silent, so there is nothing to compare")
-if not 0.8 < app["seconds"] / stock["seconds"] < 1.25:
-    problems.append("one recording is much longer")
+if not 0.92 < app["seconds"] / stock["seconds"] < 1.08:
+    problems.append("one recording is longer")
 if abs(stock["level dB"] - app["level dB"]) > 3:
     problems.append("the loudness differs by more than 3 dB")
 if abs(stock["silent part"] - app["silent part"]) > 0.1:

@@ -83,7 +83,7 @@ fetch() {
 }
 
 # provided FILE SHA256: check a file that the user must provide
-provided() { echo "$2  $1" | shasum -a 256 -c - > /dev/null 2>&1 || die "./$1 is not the expected file (wrong checksum)"; }
+provided() { echo "$2  $1" | shasum -a 256 -c - > /dev/null 2>&1 || die "./$1 is missing, or not the expected file (wrong checksum)"; }
 
 # unpack ARCHIVE DIR: into a new DIR, without the top folder if the archive has only one
 unpack() {

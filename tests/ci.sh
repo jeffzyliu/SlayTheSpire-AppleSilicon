@@ -11,6 +11,8 @@ tests/check-manual.sh
 tests/test-backup-saves.sh
 echo "== test tools"
 clang -Wall -Werror -O2 -o work/ci.bin tests/bench/rusage.c
+clang -Wall -Werror -Wno-deprecated-declarations -o work/ci.bin tests/sound/speaker.c
+clang -Wall -Werror -dynamiclib -framework AudioToolbox -o work/ci.bin tests/sound/silenced_speaker.c
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/harness/background.m
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/watch.m
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/other.m

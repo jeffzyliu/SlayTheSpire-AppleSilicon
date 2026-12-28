@@ -24,7 +24,9 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
 - It needs a display that is awake. When the display has slept for a while, macOS lists no display modes, and LWJGL then ends the program, in
   the stock app too.
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
-  states: same cards, same damage, same rewards.
+  states: same cards, same damage, same rewards. `harness/PictureDiff.java` then compares the pictures of the map and of the end with those of the
+  stock app, which the first run records into `work/pictures` (with Rosetta). They must be alike, not equal, because the map moves with time.
+- One game is in Japanese, with the Defect, and saves, quits and continues on the way. One is played with a made-up controller.
 
 `test-launcher.sh` starts the launcher in made-up apps, with a script as Java: a folder with a space, changed settings, no settings, no Java.
 
@@ -34,7 +36,7 @@ in the real Steam. The test also loads the real library, which must find no Stea
 
 `test-discord.sh` uses the Discord classes of the game, and with them JNA, against `discord/fake_discord.py`, a stand-in for the Discord app.
 
-`test-mods.sh` plays with ModTheSpire, BaseMod and StSLib from your Workshop folder, and with `--list` with your own default mod list. Workshop
+`test-mods.sh` plays with the official ModTheSpire, BaseMod and StSLib from your Workshop folder, and with `--list` with your own default mod list. Workshop
 mods change, so there is no stored reference: it plays with the stock app and with ours, and compares. `harness/HarnessMod.java` makes the
 harness itself a mod.
 
@@ -43,8 +45,9 @@ there also `./sts hidpi`. `test-backup-saves.sh` does the same for `./sts backup
 of an app in one way after the other, and `./sts check` must notice each. `test-clone-stock.sh` makes the clean copy of the stock app that a
 build starts from, out of a played and a linked one.
 
-`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone. It also
-checks that OpenAL has no headphone filter.
+`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares its course over time, left and right,
+loudness, silence and tone. It also checks what OpenAL does only for the speakers: it has no headphone filter, and `sound/speaker.c` plays a tone
+on each side, which `sound/silenced_speaker.c` measures and silences on its way to the sound output.
 
 ## Windows
 
@@ -78,7 +81,7 @@ need an unlocked screen with the mouse on the main display. Use no keyboard or m
 `ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For these checks, the names
 of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.
 
-Not covered: features of the real Steam, the window in which one selects mods, real loudspeakers, real input, long runs.
+Not covered: features of the real Steam, the window in which one selects mods, what loudspeakers do with the sound, real input, long runs.
 
 One of the games uses a made-up controller: `controller/controller.m` is loaded into the game in front of IOKit and shows it a device. The test
 moves every button and stick, then plays a card and ends a turn with it. A real controller needs a person: `check-controller.sh` asks for one
