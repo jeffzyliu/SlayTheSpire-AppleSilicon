@@ -1,9 +1,11 @@
 Change the window, and its link to OpenGL, on the main thread. LWJGL does it on the game's thread, and current macOS often ends the program
 for that. tests/test-window.sh shows it.
+The view also updated the link by itself when its size changed, on the main thread, while the game drew: the program ended for that too.
+The game's own update follows each change, so that one is not needed. tests/test-races.sh shows it.
 
 --- a/src/native/macosx/context.h
 +++ b/src/native/macosx/context.h
-@@ -55,6 +55,12 @@ typedef struct {
+@@ -55,6 +55,12 @@
  	NSView *cocoaViewRef;
  } JAWT_MacOSXDrawingSurfaceInfo;
  
@@ -18,7 +20,26 @@ for that. tests/test-window.sh shows it.
  	NSControlRightKeyMask =     0x2000,
 --- a/src/native/macosx/org_lwjgl_opengl_Display.m
 +++ b/src/native/macosx/org_lwjgl_opengl_Display.m
-@@ -591,8 +591,10 @@ JNIEXPORT jboolean JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nIsFocused(JNIEnv
+@@ -218,18 +218,10 @@
+ 	self = [super initWithFrame:frameRect];
+ 	if (self != nil) {
+ 		_pixelFormat = [format retain];
+-		[[NSNotificationCenter defaultCenter] addObserver:self
+-												selector:@selector(_surfaceNeedsUpdate:)
+-												name:NSViewGlobalFrameDidChangeNotification
+-												object:self];
+ 	}
+ 	return self;
+ }
+ 
+-- (void) _surfaceNeedsUpdate:(NSNotification*)notification {
+-	[self update];
+-}
+-
+ - (void)setOpenGLContext:(NSOpenGLContext*)context {
+ 	_openGLContext = context;
+ }
+@@ -591,8 +583,10 @@
  JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nResizeWindow(JNIEnv *env, jobject this, jobject window_handle, jint x, jint y, jint width, jint height) {
  	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
  	window_info->display_rect = NSMakeRect(x, y, width, height);
@@ -31,7 +52,7 @@ for that. tests/test-window.sh shows it.
  }
  
  JNIEXPORT jboolean JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nWasResized(JNIEnv *env, jobject this, jobject window_handle) {
-@@ -616,6 +618,7 @@ JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetHeight(JNIEnv *en
+@@ -616,6 +610,7 @@
  
  JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nSetResizable(JNIEnv *env, jobject this, jobject window_handle, jboolean resizable) {
  	MacOSXWindowInfo *window_info = (MacOSXWindowInfo *)(*env)->GetDirectBufferAddress(env, window_handle);
@@ -39,7 +60,7 @@ for that. tests/test-window.sh shows it.
  	NSUInteger style_mask = [window_info->window styleMask];
  	if (resizable == true) {
  		style_mask |= NSResizableWindowMask;
-@@ -641,6 +644,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nSetResizable(JNIEnv
+@@ -641,6 +636,7 @@
  			[window_info->window setCollectionBehavior:NSWindowCollectionBehaviorDefault];
  		}
  	}
@@ -49,7 +70,7 @@ for that. tests/test-window.sh shows it.
  JNIEXPORT jint JNICALL Java_org_lwjgl_opengl_MacOSXDisplay_nGetX(JNIEnv *env, jobject this, jobject window_handle) {
 --- a/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
 +++ b/src/native/macosx/org_lwjgl_opengl_MacOSXContextImplementation.m
-@@ -132,7 +132,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXContextImplementation_nUpdate
+@@ -132,7 +132,7 @@
    (JNIEnv *env, jclass clazz, jobject context_handle) {
  	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
  	MacOSXContext *context_info = (MacOSXContext *)(*env)->GetDirectBufferAddress(env, context_handle);
@@ -58,7 +79,7 @@ for that. tests/test-window.sh shows it.
  	[pool release];
  }
  
-@@ -140,7 +140,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXContextImplementation_clearDr
+@@ -140,7 +140,7 @@
  (JNIEnv *env, jclass clazz, jobject context_handle) {
  	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
  	MacOSXContext *context_info = (MacOSXContext *)(*env)->GetDirectBufferAddress(env, context_handle);
@@ -67,7 +88,7 @@ for that. tests/test-window.sh shows it.
  	[pool release];
  }
  
-@@ -163,7 +163,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXContextImplementation_setView
+@@ -163,7 +163,7 @@
  			peer_info->glLayer->setViewport = YES;
  		}
  		
@@ -76,7 +97,7 @@ for that. tests/test-window.sh shows it.
  	}
  	else {
  		[context_info->context setPixelBuffer:peer_info->pbuffer cubeMapFace:0 mipMapLevel:0 currentVirtualScreen:0];
-@@ -224,7 +224,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_MacOSXContextImplementation_nDestro
+@@ -224,7 +224,7 @@
          [context_info->context retain];
  	}
  	

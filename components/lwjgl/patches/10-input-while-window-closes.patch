@@ -1,0 +1,172 @@
+Send no mouse button and no turn of the wheel to a window whose mouse is gone. The game closes and opens its window when the player changes
+the display mode, and input that arrives then ended the program. The game's thread takes the mouse and the keyboard away while the main
+thread reads them, so each handler reads them once. tests/test-races.sh shows it. Not needed for arm64: the Intel game has the fault too.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -354,39 +354,42 @@
+ 
+ - (void)keyDown:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jkeyboard == nil) {
++	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
++	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass keyboard_class = (*env)->GetObjectClass(env, _parent->jkeyboard);
++	jclass keyboard_class = (*env)->GetObjectClass(env, keyboard);
+ 	jmethodID keydown = (*env)->GetMethodID(env, keyboard_class, "keyPressed", "(ILjava/lang/String;J)V");
+ 	
+ 	// convert key characters from NSString to jstring
+ 	const char *unichars = [[event characters] UTF8String];
+ 	jstring characters = (*env)->NewStringUTF(env, unichars);
+ 	
+-	(*env)->CallVoidMethod(env, _parent->jkeyboard, keydown, [event keyCode], characters, time);
++	(*env)->CallVoidMethod(env, keyboard, keydown, [event keyCode], characters, time);
+ }
+ 
+ - (void)keyUp:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jkeyboard == nil) {
++	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
++	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass keyboard_class = (*env)->GetObjectClass(env, _parent->jkeyboard);
++	jclass keyboard_class = (*env)->GetObjectClass(env, keyboard);
+ 	jmethodID keyup = (*env)->GetMethodID(env, keyboard_class, "keyReleased", "(ILjava/lang/String;J)V");
+ 	
+ 	// convert key characters from NSString to jstring
+ 	const char *unichars = [[event characters] UTF8String];
+ 	jstring characters = (*env)->NewStringUTF(env, unichars);
+ 	
+-	(*env)->CallVoidMethod(env, _parent->jkeyboard, keyup, [event keyCode], characters, time);
++	(*env)->CallVoidMethod(env, keyboard, keyup, [event keyCode], characters, time);
+ }
+ 
+ - (void)flagsChanged:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jkeyboard == nil) {
++	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
++	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+@@ -426,7 +429,7 @@
+ 	// save current modifierFlags for next use
+ 	lastModifierFlags = [event modifierFlags];
+     
+-	jclass keyboard_class = (*env)->GetObjectClass(env, _parent->jkeyboard);
++	jclass keyboard_class = (*env)->GetObjectClass(env, keyboard);
+ 
+ 	jmethodID keyMethod;
+ 	if ((modifierFlags & mask) == mask) {
+@@ -435,18 +438,19 @@
+ 		keyMethod = (*env)->GetMethodID(env, keyboard_class, "keyReleased", "(ILjava/lang/String;J)V");
+ 	}
+ 
+-	(*env)->CallVoidMethod(env, _parent->jkeyboard, keyMethod, keyCode, NULL, time);
++	(*env)->CallVoidMethod(env, keyboard, keyMethod, keyCode, NULL, time);
+ }
+ 
+ - (void)mouseButtonState:(NSEvent *)event :(int)button :(int)state {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jkeyboard == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousebutton = (*env)->GetMethodID(env, mouse_class, "setButton", "(IIJ)V");
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousebutton, button, state, time);
++	(*env)->CallVoidMethod(env, mouse, mousebutton, button, state, time);
+ }
+ 
+ - (void)mouseDown:(NSEvent *)event {
+@@ -490,62 +494,67 @@
+ 
+ - (void)mouseDragged:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jmouse == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousemove = (*env)->GetMethodID(env, mouse_class, "mouseMoved", "(FFFFFJ)V");
+ 	NSPoint loc = [self convertPoint:[event locationInWindow] toView:nil];
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
++	(*env)->CallVoidMethod(env, mouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
+ }
+ 
+ - (void)rightMouseDragged:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jmouse == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousemove = (*env)->GetMethodID(env, mouse_class, "mouseMoved", "(FFFFFJ)V");
+ 	NSPoint loc = [self convertPoint:[event locationInWindow] toView:nil];
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
++	(*env)->CallVoidMethod(env, mouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
+ }
+ 
+ - (void)otherMouseDragged:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jmouse == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousemove = (*env)->GetMethodID(env, mouse_class, "mouseMoved", "(FFFFFJ)V");
+ 	NSPoint loc = [self convertPoint:[event locationInWindow] toView:nil];
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
++	(*env)->CallVoidMethod(env, mouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
+ }
+ 
+ - (void)mouseMoved:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil || _parent->jmouse == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousemove = (*env)->GetMethodID(env, mouse_class, "mouseMoved", "(FFFFFJ)V");
+ 	NSPoint loc = [self convertPoint:[event locationInWindow] toView:nil];
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
++	(*env)->CallVoidMethod(env, mouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 0.0f, time);
+ }
+ 
+ - (void)scrollWheel:(NSEvent *)event {
+ 	JNIEnv *env = attachCurrentThread();
+-	if (env == nil || event == nil || _parent == nil) {
++	jobject mouse = _parent == nil ? nil : _parent->jmouse;
++	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+ 	}
+ 	long time = [event timestamp] * 1000000000;
+-	jclass mouse_class = (*env)->GetObjectClass(env, _parent->jmouse);
++	jclass mouse_class = (*env)->GetObjectClass(env, mouse);
+ 	jmethodID mousemove = (*env)->GetMethodID(env, mouse_class, "mouseMoved", "(FFFFFJ)V");
+ 	NSPoint loc = [self convertPoint:[event locationInWindow] toView:nil];
+-	(*env)->CallVoidMethod(env, _parent->jmouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 1.0f, time);
++	(*env)->CallVoidMethod(env, mouse, mousemove, loc.x, loc.y, [event deltaX], [event deltaY], 1.0f, time);
+ }
+ 
+ - (void)viewDidMoveToWindow {

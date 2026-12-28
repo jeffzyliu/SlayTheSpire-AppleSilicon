@@ -13,7 +13,13 @@ final class StandInDesktop {
     static void showArrow() { call("show_arrow"); }
     static void moveMouse(double x, double y) { call("move_mouse", x, y); }
     static void click() { call("click"); }
+    static void rightClick() { call("right_click"); }
+    static void scroll(int lines) { call("scroll", lines); }
+    static void shift(boolean down) { call("shift", down ? 1 : 0); }
+    static void resizeOften(int milliseconds) { call("resize_often", milliseconds); }
+    static void mouseOften(int milliseconds) { call("mouse_often", milliseconds); }
     static void type(String text, int keyCode) { call("type", text, keyCode); }
+    static void mainDisplay(double width, double height) { call("main_display", width, height); }
     static int windowLevel() { return call("window_level"); }
     static boolean pointerVisible() { return (call("pointer_visible") & 0xFF) != 0; }
 
