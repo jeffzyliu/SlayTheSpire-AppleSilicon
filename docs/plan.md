@@ -25,5 +25,8 @@ The app builds with one command and passes its tests. The user plays with it, fr
 - Nothing switches the main display.
 - ModTheSpire comes from the Workshop; this project does not build it. `./sts install` keeps any launcher that is not the stock one, and does
   not recognise particular ones.
-- Left as they are, because a fix needs changed game code: the game decodes a sound each time it plays it, inside a frame, typically 3.4 ms and
-  80 to 110 ms for the long ambience loops. Decoding music takes only 0.2% of one core.
+- The game stays on Apple's OpenGL. On an M4 Pro, two captured 4K frames need 7 to 8% more GPU time on it than in hand-written Metal, and at 60 fps
+  a frame uses about a tenth of the time it has. If Apple removes OpenGL, Zink on KosmicKrisp is the fallback: a prototype plays the game with
+  the same game states, for about 12% more GPU time than Apple's OpenGL.
+- Left as they are, because a fix needs changed game code: the game decodes a sound when it plays it for the first time, inside a frame,
+  typically 3.4 ms and 80 to 110 ms for the long ambience loops. Decoding music takes only 0.2% of one core.

@@ -90,6 +90,12 @@ int main(int argc, char **argv) {
         [palette waitUntilExit];
         report("after the palette", pid);
 
+        NSTask *thief = [NSTask launchedTaskWithExecutableURL:palette.executableURL arguments:@[@"pointer"] error:nil terminationHandler:nil];
+        wait_seconds(1);
+        report("after another program showed the arrow", pid);
+        [thief waitUntilExit];
+        if (thief.terminationStatus != 0) { puts("the other program could not show the arrow"); return 1; }
+
         if (!AXIsProcessTrusted()) { puts("after a click: not tested, macOS does not allow this program to click"); return 0; }
         CGPoint mouse = CGEventGetLocation((CGEventRef)CFAutorelease(CGEventCreate(NULL)));
         if (!open_other(other, pid)) { puts("nothing took the focus"); return 1; }

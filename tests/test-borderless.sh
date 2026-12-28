@@ -48,6 +48,7 @@ without it: level 0
 with it again: level $2, pointer invisible
 under a palette: level 0
 after the palette: level $2, pointer invisible
+after another program showed the arrow: level $2, pointer invisible
 $(! grep -q '^after a click: level' <<< "$seen" || echo "after a click: level $2, pointer invisible")
 END
   grep '^after a click: not tested' <<< "$seen" || true
