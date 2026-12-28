@@ -5,6 +5,7 @@
 // The program ends with an error if it reaches the real focus all the same.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#import <IOKit/hidsystem/IOLLEvent.h>
 #import <dlfcn.h>
 #import <objc/runtime.h>
 #import "../harness/old_library.h"
@@ -71,6 +72,7 @@ static void focus_changed(void) {
 - (void)standIn_setAlphaValue:(CGFloat)alpha { [self standIn_setAlphaValue:0]; }
 - (void)standIn_setIgnoresMouseEvents:(BOOL)ignores { [self standIn_setIgnoresMouseEvents:YES]; }
 - (void)standIn_makeKeyWindow {
+	if (!self.canBecomeKeyWindow) return; // macOS gives such a window no keyboard
 	[windows addPointer:(__bridge void *)self];
 	focus_changed();
 }
@@ -133,6 +135,14 @@ static CGError hide(CGDirectDisplayID display) { hide_pointer(); return kCGError
 static CGError show(CGDirectDisplayID display) { unhide_pointer(); return kCGErrorSuccess; }
 static CGError associate(boolean_t connected) { return kCGErrorSuccess; }
 static OSStatus transform(const ProcessSerialNumber *process, ProcessApplicationTransformState state) { return noErr; }
+
+static CGSize other_size; // of the main display, in points; nothing: the real one
+static CGRect display_bounds(CGDirectDisplayID display) {
+	CGRect bounds = CGDisplayBounds(display);
+	if (display == CGMainDisplayID() && other_size.width > 0) bounds.size = other_size;
+	return bounds;
+}
+INTERPOSE(display_bounds, CGDisplayBounds);
 INTERPOSE(warp, CGWarpMouseCursorPosition);
 INTERPOSE(move, CGDisplayMoveCursorToPoint);
 INTERPOSE(hide, CGDisplayHideCursor);
@@ -204,6 +214,13 @@ __attribute__((constructor)) static void start(void) {
 
 static void on_main_thread(void (^block)(void)) { dispatch_sync(dispatch_get_main_queue(), block); }
 
+static NSEvent *wheel_event(int lines) {
+	CGEventRef event = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 1, lines);
+	NSEvent *result = [NSEvent eventWithCGEvent:event];
+	CFRelease(event);
+	return result;
+}
+
 static NSEvent *mouse_event(NSEventType type) {
 	return [NSEvent mouseEventWithType:type location:[front() convertPointFromScreen:mouse] modifierFlags:0
 	                         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:front().windowNumber context:nil
@@ -246,6 +263,57 @@ void stand_in_click(void) {
 		if (!arrives) return;
 		[front().contentView mouseDown:down];
 		[front().contentView mouseUp:mouse_event(NSEventTypeLeftMouseUp)];
+	});
+}
+
+void stand_in_right_click(void) {
+	on_main_thread(^{
+		[front().contentView rightMouseDown:mouse_event(NSEventTypeRightMouseDown)];
+		[front().contentView rightMouseUp:mouse_event(NSEventTypeRightMouseUp)];
+	});
+}
+
+void stand_in_scroll(int lines) { on_main_thread(^{ [front().contentView scrollWheel:wheel_event(lines)]; }); }
+
+void stand_in_shift(bool down) {
+	on_main_thread(^{
+		NSEvent *event = [NSEvent keyEventWithType:NSEventTypeFlagsChanged location:NSZeroPoint modifierFlags:down ? NSEventModifierFlagShift | NX_DEVICELSHIFTKEYMASK : 0
+		                                 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:front().windowNumber context:nil characters:@""
+		               charactersIgnoringModifiers:@"" isARepeat:NO keyCode:kVK_Shift];
+		[key_window().firstResponder flagsChanged:event];
+	});
+}
+
+/** Another main display, for programs that ask CGDisplayBounds, such as the mod BorderlessFullscreen; 0, 0 for the real one again. */
+void stand_in_main_display(double width, double height) { on_main_thread(^{ other_size = CGSizeMake(width, height); }); }
+
+static void repeat(int milliseconds, void (^block)(NSWindow *window)) {
+	static NSMutableArray *timers;
+	if (!timers) timers = [NSMutableArray new];
+	on_main_thread(^{
+		dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+		dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, milliseconds * NSEC_PER_MSEC, 0);
+		dispatch_source_set_event_handler(timer, ^{ if (front()) block(front()); });
+		dispatch_resume(timer);
+		[timers addObject:timer];
+	});
+}
+
+/** From now on, macOS changes the size of the window again and again. */
+void stand_in_resize_often(int milliseconds) {
+	repeat(milliseconds, ^(NSWindow *window) {
+		static int i;
+		i++;
+		[window setContentSize:NSMakeSize(700 + i % 9 * 20, 500 + i % 5 * 20)];
+	});
+}
+
+/** From now on, the mouse wheel and the buttons send events to whatever window is there. */
+void stand_in_mouse_often(int milliseconds) {
+	repeat(milliseconds, ^(NSWindow *window) {
+		[window.contentView scrollWheel:wheel_event(1)];
+		[window.contentView mouseDown:mouse_event(NSEventTypeLeftMouseDown)];
+		[window.contentView mouseUp:mouse_event(NSEventTypeLeftMouseUp)];
 	});
 }
 

@@ -30,10 +30,10 @@ docs/benchmark.md has the numbers. Not needed for arm64.
  static NSRect scaleRect(NSRect r, float scale) {
  	return NSMakeRect(r.origin.x * scale, r.origin.y * scale, r.size.width * scale, r.size.height * scale);
  }
-@@ -286,10 +292,19 @@
- 												selector:@selector(_surfaceNeedsUpdate:)
- 												name:NSViewGlobalFrameDidChangeNotification
- 												object:self];
+@@ -282,10 +288,19 @@
+ 	self = [super initWithFrame:frameRect];
+ 	if (self != nil) {
+ 		_pixelFormat = [format retain];
 +		for (NSString *name in @[NSViewGlobalFrameDidChangeNotification, NSWindowDidResizeNotification, NSWindowDidChangeScreenNotification,
 +				NSWindowDidChangeBackingPropertiesNotification, NSWindowDidChangeOcclusionStateNotification,
 +				NSApplicationDidChangeScreenParametersNotification]) {
@@ -47,10 +47,10 @@ docs/benchmark.md has the numbers. Not needed for arm64.
 +	surfaceMayChange();
 +}
 +
- - (void) _surfaceNeedsUpdate:(NSNotification*)notification {
- 	[self update];
+ - (void)setOpenGLContext:(NSOpenGLContext*)context {
+ 	_openGLContext = context;
  }
-@@ -542,6 +557,7 @@
+@@ -534,6 +549,7 @@
  }
  
  - (void)viewDidMoveToWindow {

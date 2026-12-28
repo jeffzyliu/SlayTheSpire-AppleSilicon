@@ -1,10 +1,11 @@
 # Tests
 
-`./sts test` plays the reference games with `run-game.sh`, and runs `test-steam-tools.sh` and `test-discord.sh`. The other tests are run by hand:
+`./sts test` plays the reference games with `run-game.sh`, and runs `test-launcher.sh`, `test-steam-tools.sh` and `test-discord.sh`. The other tests are run by hand:
 
 | After a change to | Run also |
 |---|---|
-| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
+| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-races.sh`, `test-hidpi.sh`, `test-sound.sh`, `test-mods.sh`, and `verify.sh` of the mod BorderlessFullscreen |
+| `jna` | `test-mods.sh`, and `verify.sh` of the mod BorderlessFullscreen |
 | `openal` | `test-sound.sh` |
 | `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
 | `scripts/backup-saves.sh` | `test-backup-saves.sh` |
@@ -24,6 +25,8 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
   the stock app too.
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
   states: same cards, same damage, same rewards.
+
+`test-launcher.sh` starts the launcher in made-up apps, with a script as Java: a folder with a space, changed settings, no settings, no Java.
 
 `test-steam-tools.sh` runs the mod launcher and the mod uploader against `steam-tools/steam_api.cpp`, a stand-in for `libsteam_api` that logs each
 call. The log must match that of the stock app. The answer to the last call of the uploader is an error, because after a success it opens a page
@@ -51,8 +54,11 @@ real focus all the same, it ends with an error.
 
 - `test-window.sh` changes size, style and position of a window, and goes to fullscreen and back.
 - `test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
-  gives it back, also with a click, lets another program show the arrow, and looks at the window level and the pointer.
-- `test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
+  gives it back, also with a click, lets another program show the arrow, and looks at the window level, the pointer, and what the game gets
+  of clicks, the wheel and keys.
+- `test-surface.sh` resizes and minimises a window from outside LWJGL, in normal and in HiDPI mode, looks whether the picture fills it, and
+  holds the main thread to see whether the game waits for it.
+- `test-races.sh` lets macOS change the size while the program draws, and sends clicks and turns of the wheel while windows open and close.
 - `test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
 
 The stand-in does only what it was told about macOS. These questions only the real desktop can answer:

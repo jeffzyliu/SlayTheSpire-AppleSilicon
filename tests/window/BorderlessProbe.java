@@ -48,13 +48,22 @@ public class BorderlessProbe {
         StandInDesktop.click();
         report("after a click");
 
+        StandInDesktop.moveMouse(501, 500); // LWJGL drops the first movement after it opened the mouse, and a turn of the wheel counts as one
         while (Mouse.next()) { }
         while (Keyboard.next()) { }
         StandInDesktop.click();
+        StandInDesktop.rightClick();
+        StandInDesktop.scroll(1);
+        StandInDesktop.scroll(-1);
         StandInDesktop.type("a", 0);
+        StandInDesktop.shift(true);
+        StandInDesktop.shift(false);
         draw(300);
         StringBuilder input = new StringBuilder("input:");
-        while (Mouse.next()) if (Mouse.getEventButton() >= 0) input.append(" button ").append(Mouse.getEventButton()).append(Mouse.getEventButtonState() ? " down" : " up");
+        while (Mouse.next()) {
+            if (Mouse.getEventButton() >= 0) input.append(" button ").append(Mouse.getEventButton()).append(Mouse.getEventButtonState() ? " down" : " up");
+            if (Mouse.getEventDWheel() != 0) input.append(" wheel ").append(Mouse.getEventDWheel() > 0 ? "up" : "down");
+        }
         while (Keyboard.next()) input.append(" key ").append(Keyboard.getKeyName(Keyboard.getEventKey())).append(Keyboard.getEventKeyState() ? " down" : " up");
         System.out.println(input);
     }

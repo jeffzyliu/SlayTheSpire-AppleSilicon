@@ -46,7 +46,7 @@ under a palette: level 0
 after the palette: level $2, pointer invisible
 after another program showed the arrow: level $2, pointer invisible"
   grep -q '^after a click: not tested' <<< "$seen" || expected+=$'\n'"after a click: level $2, pointer invisible"
-  [ -n "$real" ] || expected+=$'\n'"input: button 0 down button 0 up key A down key A up"
+  [ -n "$real" ] || expected+=$'\n'"input: button 0 down button 0 up button 1 down button 1 up wheel up wheel down key A down key A up key LSHIFT down key LSHIFT up"
   # without the focus the pointer may be visible or not
   diff <(echo "$expected") <(sed -E '/^(without it|under a palette)/s/, pointer.*//; /^after a click: not tested/d' <<< "$seen") >&2 ||
     die "$1 window: < expected, > seen"

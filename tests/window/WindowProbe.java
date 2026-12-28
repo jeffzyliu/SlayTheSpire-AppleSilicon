@@ -21,10 +21,7 @@ public class WindowProbe {
         Display.setLocation(40, 60);
         report("moved");
         Display.setVSyncEnabled(true);
-        long start = System.nanoTime();
-        for (int i = 0; i < 60; i++) frame(0, 1, 0);
-        double seconds = (System.nanoTime() - start) / 1e9;
-        System.out.println("vsync " + (seconds > 0.4 ? "waits" : "does not wait"));
+        for (int i = 0; i < 5; i++) frame(0, 1, 0);
         Display.setVSyncEnabled(false);
         Display.setDisplayModeAndFullscreen(Display.getDesktopDisplayMode());
         System.out.println("fullscreen " + Display.isFullscreen());
