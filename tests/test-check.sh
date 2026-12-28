@@ -40,6 +40,10 @@ finds "the JRE is not"
 unzip -q "$stock/$(printf 'Contents/Resources/%s' "$game_jar")" openal.dylib -d "$run"
 (cd "$run" && zip -q -X "$res/$game_jar" openal.dylib)
 finds "wrong set of changed entries in $game_jar"
+unzip -qo "$app/Contents/Resources/$game_jar" openal.dylib -d "$run"
+printf X | dd of="$run/openal.dylib" bs=1 seek=40000 conv=notrunc 2> /dev/null
+(cd "$run" && zip -q -X "$res/$game_jar" openal.dylib)
+finds "openal.dylib in $game_jar has no valid signature"
 echo x > "$run/new.txt"
 (cd "$run" && zip -q -X "$res/mod-uploader.jar" new.txt)
 finds "wrong set of changed entries in mod-uploader.jar"

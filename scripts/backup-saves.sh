@@ -14,8 +14,10 @@ save() {  # SRC DEST: copy, then compare
   diff -r "$1" "$2" > /dev/null || die "the copy of $1 differs from its source"
 }
 
-with_saves=0
+with_saves=0 unreadable=()
 for app in "$game_folder"/*.app; do
+  [ -e "$app" ] || [ -L "$app" ] || continue
+  [ -d "$app/Contents/Resources" ] || { unreadable+=("$(basename "$app")"); continue; }
   copied=()
   for item in saves preferences betaPreferences runs runresumer info.displayconfig hidpi; do
     from=$app/Contents/Resources/$item
@@ -25,8 +27,9 @@ for app in "$game_folder"/*.app; do
     fi
   done
   [ ${#copied[@]} = 0 ] || echo "$(basename "$app"): ${copied[*]}"
-  case " ${copied[*]-} " in *' saves '*|*' preferences '*) with_saves=$((with_saves + 1));; esac
+  [ -z "$(find "$dest/$(basename "$app")"/{saves,preferences} -type f ! -name .DS_Store -print -quit 2> /dev/null)" ] || with_saves=$((with_saves + 1))
 done
+[ ${#unreadable[@]} = 0 ] || die "cannot read ${unreadable[*]} in $game_folder (a link may lead nowhere). The backup in $dest does not hold its saves."
 [ "$with_saves" -gt 0 ] || die "found no saves and no preferences in the apps in $game_folder"
 
 mts="$HOME/Library/Preferences/ModTheSpire"

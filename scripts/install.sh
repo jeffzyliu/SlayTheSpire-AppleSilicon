@@ -19,21 +19,13 @@ case $new in SlayTheSpire-old-*)
 esac
 
 # Only one at a time in this folder. The lock is on the open folder, and ends with this process and the commands it started.
-if [ "${STS_LOCKED:-}" != "$game" ]; then
-  export STS_LOCKED=$game
-  exec perl -e 'use Fcntl ":flock"; $^F = 255; open my $folder, "<", "." or die "ERROR: cannot open the folder: $!\n";
-    flock($folder, LOCK_EX | LOCK_NB) or !$!{EWOULDBLOCK} or die "ERROR: another ./sts install or restore is at work in this folder\n";
-    exec @ARGV or die "ERROR: $!\n"' "$root/scripts/install.sh" "$mode" "$new"
-fi
+exec 9< .
+perl -e 'use Fcntl ":flock"; open my $folder, "<&=", 9 or die "$!\n"; flock($folder, LOCK_EX | LOCK_NB) or !$!{EWOULDBLOCK} or exit 1' ||
+  die "another ./sts install or restore is at work in this folder"
 
 current=SlayTheSpire.app
 parts=.sts-new.app # Steam and the Finder do not show it
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
-discard_parts() {
-  exists "$parts" || return 0
-  chflags -R nouchg "$parts" # a file that the player locked is locked in the copy too
-  rm -rf "$parts"
-}
 old_apps() { find . -maxdepth 1 -name 'SlayTheSpire-old-*.app' | sed 's|^\./||' | LC_ALL=C sort; }
 previous=$(old_apps | tail -1)
 
@@ -41,6 +33,7 @@ if ! exists "$current" && [ -n "$previous" ]; then
   [ "$mode" = restore ] || die "$current is missing, because an earlier install was cut off. Run ./sts restore first."
   mv "$previous" "$current"
   echo "An earlier install was cut off. $current is back as it was."
+  [ -z "$new" ] || die "nothing else was done; run the command again to go back to $(basename "$new")"
   exit 0
 fi
 [ -f "$current/Contents/Resources/$game_jar" ] || die "no $current with the game in $game"
@@ -50,13 +43,18 @@ if [ "$mode" = restore ] && [ -z "$new" ]; then
 fi
 [ -x "$new/Contents/MacOS/SlayTheSpire" ] && [ -f "$new/Contents/Resources/$game_jar" ] || die "$new is not a Slay the Spire app"
 
+same_but_for() {  # JAR JAR LIBRARY...
+  local first=$1 second=$2 libraries
+  shift 2
+  libraries=$(printf ' %s\n' "$@")
+  [ "$(jar_entries "$first" | grep -vF "$libraries")" = "$(jar_entries "$second" | grep -vF "$libraries")" ]
+}
+
 # After an update of the game, this project would put the old version back
 is_version_2_3_4() {
-  local ours
   if lipo "$current/Contents/MacOS/SlayTheSpire" -verify_arch arm64; then
     # Steam may leave our launcher in place, so look into the jar: only our libraries may differ from the jar that we bring
-    ours=$(printf ' %s\n' "${game_libraries[@]}")
-    [ "$(jar_entries "$current/Contents/Resources/$game_jar" | grep -vF "$ours")" = "$(jar_entries "$new/Contents/Resources/$game_jar" | grep -vF "$ours")" ]
+    same_but_for "$current/Contents/Resources/$game_jar" "$new/Contents/Resources/$game_jar" "${game_libraries[@]}"
   else
     (cd "$current" && grep -F "/$game_jar" "$stock_hashes" | shasum -a 256 -c --quiet > /dev/null 2>&1)
   fi
@@ -66,9 +64,12 @@ if [ "$mode" = install ]; then
     die "$new is not an arm64 app; make one with ./sts build. To go back to an Intel app: ./sts restore APP"
   is_version_2_3_4 || die "the game in the Steam folder is not version 2.3.4"
 fi
-for app in "$current" "$new"; do
-  ! lsof -t -- "$app/Contents/Resources/$game_jar" > /dev/null 2>&1 || die "the game is running from $app; quit it first"
-done
+need_game_closed() {
+  for app in "$current" "$new"; do
+    ! lsof -t -- "$app/Contents/Resources/$game_jar" > /dev/null 2>&1 || die "the game is running from $app; quit it first"
+  done
+}
+need_game_closed
 
 old=SlayTheSpire-old-$(date +%Y%m%d-%H%M%S).app
 ! exists "$old" || die "$old already exists; try again"
@@ -77,7 +78,7 @@ undo() {
   local status=$?
   if [ -z "$swapped" ]; then
     if ! exists "$current" && exists "$old"; then mv "$old" "$current"; fi
-    discard_parts
+    discard "$parts"
     echo "Nothing was installed; $current is as it was." >&2
   fi
   exit "$status"
@@ -85,9 +86,9 @@ undo() {
 trap undo EXIT
 trap 'exit 1' INT TERM HUP
 
-discard_parts # from a run that was cut off
+discard "$parts" # from a run that was cut off
 cp -Rcp "$new" "$parts"
-chflags -R nouchg "$parts"
+make_writable "$parts"
 while IFS= read -r item; do rm -rf "$parts/Contents/Resources/$item"; done < <(player_items "$parts")
 count=0
 while IFS= read -r item; do
@@ -123,15 +124,19 @@ if [ "$mode" = install ] && [ -f "$current/$launcher" ] &&
 fi
 
 if [ -e "$parts/Contents/Resources/hidpi" ] && ! has_hidpi_mode "$new/Contents/Resources/$game_jar"; then
+  make_writable "$parts"
   "$root/scripts/hidpi.sh" off "$game/$parts" # else the saved size is twice that of the screen
 fi
 
+need_game_closed # a save that it wrote after the copy would be missing
 mv "$current" "$old"
 mv "$parts" "$current"
 swapped=1
 echo "$current is now a copy of $new, with $count files and folders of the player (saves, settings, mods)."
 options=Contents/MacOS/launcher_opts.toml
 cmp -s "$old/$options" "$current/$options" || echo "The options for Java in $options are those of the new app. Yours are in $old."
+same_but_for "$old/$launcher" "$current/$launcher" "${tool_libraries[@]}" ||
+  echo "The mod launcher in ${launcher##*/} is that of the new app. Yours is in $old."
 echo "The app that was there is $old. Keep it until you have played; then you may delete it."
 echo "To go back: ./sts restore, or ./sts restore APP for one of these:"
 while IFS= read -r app; do echo "  $app ($(lipo -archs "$app/Contents/MacOS/SlayTheSpire" | sed 's/x86_64/Intel/'))"; done < <(old_apps)

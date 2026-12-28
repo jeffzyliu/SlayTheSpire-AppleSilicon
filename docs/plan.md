@@ -15,6 +15,7 @@ The app builds with one command and passes its tests. The user plays with it, fr
 - Another Mac than one M4 Pro with macOS 27. GitHub builds a part of it on macOS 26.
 - Dragging the window to a display with another scale.
 - The real Discord, and the mod uploader with the real Steam.
+- What a real update by Steam leaves of an installed app. `./sts install` refuses to put an old version over a new one, tried with made-up updates.
 - HiDPI mode by the scripts on any display but a 4K one that shows 1920 x 1080.
 
 ## Decisions
@@ -25,6 +26,8 @@ The app builds with one command and passes its tests. The user plays with it, fr
 - Nothing switches the main display.
 - ModTheSpire comes from the Workshop; this project does not build it. `./sts install` keeps any launcher that is not the stock one, and does
   not recognise particular ones.
+- Old apps are named by the local time. An install that is cut off in the hour when the clock goes back may bring back an older one; no save is
+  lost, and `./sts restore APP` names the right one.
 - The game stays on Apple's OpenGL. On an M4 Pro, two captured 4K frames need 7 to 8% more GPU time on it than in hand-written Metal, and at 60 fps
   a frame uses about a tenth of the time it has. If Apple removes OpenGL, Zink on KosmicKrisp is the fallback: a prototype plays the game with
   the same game states, for about 12% more GPU time than Apple's OpenGL.

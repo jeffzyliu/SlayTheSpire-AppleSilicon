@@ -61,6 +61,23 @@ setup
 rm -r "$app/$res"/{saves,preferences}
 refuses "found no saves"
 
+setup
+find "$app/$res"/{saves,preferences} -type f -delete # as in the app of ./sts build
+refuses "found no saves"
+
+setup
+mv "$app" "$STS_GAME_DIR/SlayTheSpire-old-20260101-000000.app"
+ln -s "$run/not mounted" "$app"
+refuses "cannot read SlayTheSpire.app"
+holds_save "an old app beside a dead link" SlayTheSpire-old-20260101-000000.app
+
+setup
+mkdir "$run/bin"
+# shellcheck disable=SC2016 # the script expands them
+printf '%s\n' '#!/bin/bash' '/bin/cp "$@" && [ ! -d "${@: -1}" ] || echo x > "${@: -1}/extra"' > "$run/bin/cp"
+chmod +x "$run/bin/cp"
+PATH=$run/bin:$PATH refuses "differs from its source"
+
 rm -rf "$STS_GAME_DIR"
 refuses "set STS_GAME_DIR"
 rm -rf "$run"

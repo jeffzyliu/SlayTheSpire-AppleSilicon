@@ -45,7 +45,7 @@ if [ -f "$config" ]; then
       for (i = 1; i <= 6; i++) print line[i]
     }' "$config" > "$config.new" || { rm -f "$config.new"; die "cannot read $config; start the game once, or delete that file"; }
 fi
-# the size first: if this is cut off here, the same command again finishes it
+# the size first: if this is cut off here, the same command again finishes it (but changes the size of a window twice)
 [ ! -f "$config.new" ] || mv "$config.new" "$config"
 if [ "$mode" = on ]; then touch hidpi; else rm hidpi; fi
 echo "HiDPI mode is $mode.$([ ! -f "$config" ] || echo " The game will use $(sed -n 1p "$config") x $(sed -n 2p "$config").")"

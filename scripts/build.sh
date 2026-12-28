@@ -19,19 +19,6 @@ done
 echo "Stock app: $stock"
 need_stock
 
-# clone_stock TARGET: without what a player left in it
-clone_stock() {
-  rm -rf "$1"
-  cp -Rc "$stock" "$1"
-  while IFS= read -r item; do
-    if [ -d "$1/Contents/Resources/$item" ] && [ ! -L "$1/Contents/Resources/$item" ]; then
-      find "$1/Contents/Resources/$item" -mindepth 1 -delete
-    else
-      rm "$1/Contents/Resources/$item"
-    fi
-  done < <(player_items "$1")
-}
-
 if [ ! -e "$kept_stock" ]; then
   clone_stock work/stock.app
   mv work/stock.app "$kept_stock"

@@ -27,8 +27,7 @@ arm64_and_signed work/launcher.bin "the launcher"
 diff -r "$JAVA_HOME/jre" "$app/Contents/Resources/jre" > /dev/null || die "the JRE is not the arm64 Zulu JRE"
 
 yours=$(player_items "$app")
-foreign=$(cd "$app" && find . -path ./Contents/Resources/jre -prune -o ! -type d -print | sed 's|^\./||' | LC_ALL=C sort |
-  LC_ALL=C comm -23 - <(sed 's/^[0-9a-f]* *//' "$stock_hashes" | LC_ALL=C sort))
+foreign=$(foreign_files "$app" | { grep -v '^Contents/Resources/jre/' || true; })
 while IFS= read -r item; do
   [ -z "$item" ] || foreign=$(awk -v start="Contents/Resources/$item" '$0 != start && index($0, start "/") != 1' <<< "$foreign")
 done <<< "$yours"

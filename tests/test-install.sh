@@ -5,13 +5,12 @@ app=$(cd "${1:-$(dirname "$0")/../SlayTheSpireArm.app}" && pwd -P) || exit 1
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 run=$root/work/runs/install
-[ ! -e "$run" ] || chflags -R nouchg "$run"
-rm -rf "$run"
+discard "$run"
 export STS_GAME_DIR="$run/Steam folder/SlayTheSpire"
 res=SlayTheSpire.app/Contents/Resources
 
 setup() {  # a stock app that someone played
-  rm -rf "$STS_GAME_DIR"
+  discard "$STS_GAME_DIR"
   mkdir -p "$STS_GAME_DIR"
   cd "$STS_GAME_DIR"
   cp -Rc "$stock" SlayTheSpire.app
@@ -117,6 +116,11 @@ other_launcher "$app/Contents/Resources/$game_jar"
 before=$(shasum < "$launcher")
 works install "$app"
 expect "a launcher with its own arm64 library" "$before" "$(shasum < "$launcher")"
+other_launcher
+works install "$app"
+sleep 1
+works restore "$stock"
+grep -q "mod launcher.* Yours is in SlayTheSpire-old-" "$run/log" || die "restore does not say where the mod launcher of the player is"
 echo "OK: other mod launchers are kept"
 
 setup
@@ -181,11 +185,21 @@ echo "OK: wrong uses are refused"
 
 setup
 chflags uchg "$res/info.displayconfig"
+chmod 555 "$res/mods"
 works install "$app"
 sleep 1
 works restore
-chflags -R nouchg .
-echo "OK: a file that the player locked"
+sleep 1
+works install "$app"
+printf '%s\n' 3024 1964 60 false true true > "$run/config"
+chflags nouchg "$res/info.displayconfig"
+cp "$run/config" "$res/info.displayconfig"
+touch "$res/hidpi"
+chflags uchg "$res/info.displayconfig"
+sleep 1
+STS_SCREEN='1512 982 2' works restore "$stock"
+expect "the size after going back from HiDPI mode" 1512 "$(sed -n 1p "$res/info.displayconfig")"
+echo "OK: files and folders that the player locked"
 
 setup
 sts install "$app" &
@@ -219,11 +233,22 @@ for command in cp mv diff; do
 done
 export COUNTER=$run/counter
 setup
+chflags uchg "$res/info.displayconfig"
 for fail in 'cp 1' 'cp 5' 'diff 3' 'mv 1' 'mv 2'; do
   rm -f "$COUNTER".*
   FAIL=$fail PATH=$run/bin:$PATH refuses "Nothing was installed" install "$app"
 done
+[ ! -e .sts-new.app ] || die "parts are left over"
 echo "OK: after a failed command, the folder is as before"
+
+setup
+mkdir "$run/bin2"
+printf '#!/bin/bash\n[ -e "%s" ] || { tail -f "%s" > /dev/null 2>&1 & echo $! > "%s"; }\nexec %s "$@"\n' \
+  "$run/reader" "$STS_GAME_DIR/$res/desktop-1.0.jar" "$run/reader" "$(command -v diff)" > "$run/bin2/diff"
+chmod +x "$run/bin2/diff"
+PATH=$run/bin2:$PATH refuses "the game is running" install "$app"
+kill "$(cat "$run/reader")"
+echo "OK: a game that starts during an install"
 
 for fail in 'cp 2' 'mv 2'; do
   rm -f "$COUNTER".*
@@ -233,7 +258,8 @@ for fail in 'cp 2' 'mv 2'; do
   if [ "$fail" = 'mv 2' ]; then
     [ ! -e SlayTheSpire.app ] || die "expected the state between two renames"
     refuses "Run ./sts restore first" install "$app"
-    works restore
+    if sts restore "$app"; then die "restore APP after a kill reported success"; fi
+    grep -q "run the command again" "$run/log" || { cat "$run/log" >&2; die "expected a word about the second run"; }
   fi
   expect "the app after a kill at $fail" "$before" "$(tree SlayTheSpire.app)"
   works install "$app"
@@ -243,4 +269,4 @@ for fail in 'cp 2' 'mv 2'; do
 done
 echo "OK: after a kill, nothing is lost and a new install works"
 cd "$root"
-rm -rf "$run"
+discard "$run"

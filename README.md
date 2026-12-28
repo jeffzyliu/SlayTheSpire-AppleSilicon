@@ -78,7 +78,7 @@ You do not have to trust a finished app, or that a build which ran to its end is
 |---|---|
 | Sources | Every download, both SDK files and the stock app must have a known checksum. The one exception are the libraries that Maven loads to build steamworks4j: it compares them with the checksums on its own server. Changes to someone else's source are small patch files with their reason at the top, and must fit exactly. |
 | Libraries | Each new library must be arm64, and have every function that Java looks up in the Intel one. |
-| App | Compared with the stock app file by file: only the launcher, the Java runtime and the listed libraries inside the jars may differ, and nothing may be added. The new files must be signed, as macOS demands. `./sts check` repeats this at any time, and lists what is yours in an installed app. |
+| App | Compared with the stock app file by file: only the launcher, the Java runtime and the listed libraries inside the jars may differ, and nothing may be added. The new files must be signed, as macOS demands. `./sts check` repeats this at any time, and lists what is yours in an installed app. It refuses an app with another mod launcher than the stock one. |
 | Game | `./sts test` plays scripted games with fixed random numbers. Cards, damage and rewards must be the same as in recordings of the Intel game, state by state. One of the games is played with a made-up controller. |
 | Mod tools | The mod launcher and the mod uploader must make the same calls to a stand-in for Steam as the stock ones. |
 | Installing | `./sts install` replaces the app only when the new copy is complete, and keeps the old one. A test cuts it off and lets commands fail half-way, in a made-up Steam folder. |

@@ -39,6 +39,31 @@ player_items() {  # APP
   (cd "$1/Contents/Resources" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | { grep -vxF "$shipped" || true; } | LC_ALL=C sort)
 }
 
+# The files in an app that the stock app does not have
+foreign_files() {  # APP
+  (cd "$1" && find . ! -type d | sed 's|^\./||' | LC_ALL=C sort) | LC_ALL=C comm -23 - <(sed 's/^[0-9a-f]* *//' "$stock_hashes" | LC_ALL=C sort)
+}
+
+# The stock app without what a player, a mod or the Finder left in it. The original may be a link, and stays as it is.
+clone_stock() {  # TARGET
+  discard "$1"
+  cp -RcH "$stock" "$1"
+  make_writable "$1"
+  while IFS= read -r file; do rm -f "$1/$file"; done < <(foreign_files "$1")
+  find "$1/Contents/Resources" -mindepth 2 -type d -empty -delete
+}
+
+# A copy keeps the locks and the permissions of the player's files, and then nobody could delete it
+make_writable() {  # APP
+  chflags -R nouchg "$1"
+  find "$1" -type d ! -perm -u+w -exec chmod u+w {} +
+}
+discard() {  # APP
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  [ -L "$1" ] || make_writable "$1"
+  rm -rf "$1"
+}
+
 has_hidpi_mode() { unzip -p "$1" liblwjgl.dylib | LC_ALL=C grep -ac hidpi > /dev/null; } # GAME JAR
 
 jar_entries() { unzip -v "$1" | awk 'NR > 3 && NF >= 8 {print $7, $8}' | LC_ALL=C sort; } # lines "CHECKSUM NAME"
