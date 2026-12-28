@@ -7,3 +7,4 @@ fullscreen true
 back in a window: 960x540, scale 1.0, resizable false, visible true, corner 255,0,0, GL error 0
 created again: 640x360, scale 1.0, resizable false, visible true, corner 255,0,0, GL error 0
 done
+exit 0
