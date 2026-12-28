@@ -47,7 +47,9 @@ A build that ends without an error is not yet a proof. Go through this loop for 
 
 If a test fails, first run it on the stock app or on the last good build. If that fails too, the cause is the Mac or the test, not the change: find it, and make the test say so. Do not weaken a test, or repeat it until it passes.
 
-Tests of windows need an awake screen. With `--real` they need it unlocked, and take the focus and the mouse: ask the user before. A benchmark needs a quiet Mac.
+Tests of windows need an awake screen.
+
+Tests on the real desktop (`--real`, and benchmarks) are not part of any routine: not after a change, before a release or after a macOS update. Run one only to answer a specific question that the stand-in desktop cannot. First tell the user the question, the command and how long it takes the screen, and wait for their yes. Each yes covers that one run; a repeat needs a new one. `tests/README.md` lists such questions.
 
 ## Rules
 

@@ -4,8 +4,7 @@
 
 | After a change to | Run also |
 |---|---|
-| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh`; before a release also the first four with `--real` |
-| the version of macOS | the same four with `--real` |
+| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
 | `openal` | `test-sound.sh` |
 | `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
 
@@ -50,9 +49,17 @@ real focus all the same, it ends with an error.
 - `test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
 - `test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
 
-The stand-in does only what it was told about macOS. Whether macOS gives the focus, puts the arrow back by itself or shows true fullscreen,
-only the real desktop can tell, and only there appears the fault that LWJGL patch 07 repairs: run these tests with `--real`. They then take
-the focus and the mouse, and need an unlocked screen with the mouse on the main display. Use no keyboard or mouse meanwhile.
+The stand-in does only what it was told about macOS. These questions only the real desktop can answer:
+
+| Question | Command |
+|---|---|
+| Does macOS give the window the focus, at the start and after a click? | `test-borderless.sh --real` |
+| Does macOS put the arrow back by itself, also in a window with a frame (patch 04)? | `test-borderless.sh --real` |
+| Does true fullscreen work? | `test-window.sh --real`, in HiDPI mode `test-hidpi.sh --real` |
+| Does the program end after a window is closed (patch 07)? | `test-window.sh --runs 100 --real` |
+
+Run one of them only for such a question, and only with the user's yes for that run: see `AGENTS.md`. They take the focus and the mouse, and
+need an unlocked screen with the mouse on the main display. Use no keyboard or mouse meanwhile.
 
 ## Other checks
 
