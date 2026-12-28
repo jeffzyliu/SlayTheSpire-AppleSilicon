@@ -3,8 +3,9 @@ import java.io.File;
 import javax.imageio.ImageIO;
 
 /**
- * Compares the pictures of two scripted games: map-*.png and end.png. The map moves a little with time: up to 7% of a
- * picture then differs. With red and blue swapped, or black, it is more than half. The menu and the fights move too much.
+ * Compares the pictures of two scripted games: map-*.png and end.png, which show the map. Two good games differ in up to 11%,
+ * because textures that load in another order take other random numbers. Without a quarter of the picture it is 19% or more. The legend
+ * of the map has no such difference, and its text tells whether the letters are right. The menu and the fights differ too much.
  * Usage: PictureDiff REFERENCE_FOLDER FOLDER
  */
 public final class PictureDiff {
@@ -12,16 +13,23 @@ public final class PictureDiff {
         int compared = 0;
         for (File reference : new File(args[0]).listFiles()) {
             if (!reference.getName().matches("(map-\\d+|end)\\.png")) continue;
-            int percent = difference(ImageIO.read(reference), ImageIO.read(new File(args[1], reference.getName())));
-            if (percent > 30) fail(reference.getName() + " differs in " + percent + "% of its pixels: compare " + args[0] + " with " + args[1]);
+            BufferedImage expected = ImageIO.read(reference), seen = ImageIO.read(new File(args[1], reference.getName()));
+            if (expected.getWidth() != 1280 || expected.getHeight() != 720 || seen.getWidth() != 1280 || seen.getHeight() != 720)
+                fail(reference.getName() + " is not 1280x720");
+            expectAlike(reference.getName(), expected, seen, 15);
+            expectAlike("the legend in " + reference.getName(), expected.getSubimage(1040, 190, 140, 280), seen.getSubimage(1040, 190, 140, 280), 5);
             compared++;
         }
         if (compared < 2) fail("no pictures in " + args[0]);
         System.out.println("alike: " + compared + " pictures");
     }
 
+    private static void expectAlike(String name, BufferedImage expected, BufferedImage seen, int limit) {
+        int percent = difference(expected, seen);
+        if (percent > limit) fail(name + " differs in " + percent + "% of its pixels: look at the pictures in work/runs and work/pictures");
+    }
+
     private static int difference(BufferedImage a, BufferedImage b) {
-        if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return 100;
         long different = 0;
         for (int y = 0; y < a.getHeight(); y++) {
             for (int x = 0; x < a.getWidth(); x++) {

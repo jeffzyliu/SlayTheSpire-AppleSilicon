@@ -25,7 +25,7 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
   the stock app too.
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
   states: same cards, same damage, same rewards. `harness/PictureDiff.java` then compares the pictures of the map and of the end with those of the
-  stock app, which the first run records into `work/pictures` (with Rosetta). They must be alike, not equal, because the map moves with time.
+  stock app, which the first run records into `work/pictures` (with Rosetta). They must be alike, not equal, because a game may take other random numbers for its decoration.
 - One game is in Japanese, with the Defect, and saves, quits and continues on the way. One is played with a made-up controller.
 
 `test-launcher.sh` starts the launcher in made-up apps, with a script as Java: a folder with a space, changed settings, no settings, no Java.

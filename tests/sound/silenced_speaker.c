@@ -4,7 +4,7 @@
 
 static AURenderCallbackStruct program;
 static AudioStreamBasicDescription format;
-struct measured { double rate, seconds; int rises[2]; float peak[2]; } measured; // of the time with sound; speaker.c reads it
+struct measured { int sides; double seconds; int rises[2]; float peak[2]; } measured; // of the time with sound; speaker.c reads it
 
 static OSStatus render(void *data, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time, UInt32 bus, UInt32 frames, AudioBufferList *buffers) {
     static float last[2];
@@ -27,7 +27,7 @@ static OSStatus render(void *data, AudioUnitRenderActionFlags *flags, const Audi
 static OSStatus set_property(AudioUnit unit, AudioUnitPropertyID id, AudioUnitScope scope, AudioUnitElement element, const void *data, UInt32 size) {
     if (id == kAudioUnitProperty_StreamFormat && scope == kAudioUnitScope_Input) {
         format = *(const AudioStreamBasicDescription *)data;
-        measured.rate = format.mFormatFlags & kAudioFormatFlagIsFloat ? format.mSampleRate : 0;
+        measured.sides = format.mFormatFlags & kAudioFormatFlagIsFloat ? format.mChannelsPerFrame : 0;
     }
     if (id != kAudioUnitProperty_SetRenderCallback) return AudioUnitSetProperty(unit, id, scope, element, data, size);
     program = *(const AURenderCallbackStruct *)data;
