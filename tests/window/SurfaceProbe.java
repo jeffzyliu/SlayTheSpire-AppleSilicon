@@ -27,6 +27,8 @@ public class SurfaceProbe {
         draw(1500);
         onMainThread(c -> send(window(), "deminiaturize:", Pointer.NULL));
         look("minimised and back");
+        onMainThread(c -> send(window(), "setContentSize:", 700.0, 400.0));
+        look("made smaller from outside");
         Display.setDisplayMode(new DisplayMode(640, 360));
         look("resized by the program");
         System.exit(0);
@@ -38,7 +40,7 @@ public class SurfaceProbe {
         GL11.glViewport(0, 0, w, h);
         GL11.glClearColor(0, 1, 0, 1);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-        boolean whole = isDrawn(w - 1, h - 1), tooLarge = isDrawn(2 * w - 1, 2 * h - 1);
+        boolean whole = isDrawn(w - 1, h - 1), tooLarge = isDrawn(w, h - 1) || isDrawn(w - 1, h);
         onMainThread(c -> { try { Thread.sleep(500); } catch (InterruptedException e) { throw new RuntimeException(e); } });
         draw(1000);
         System.out.println(name + " " + w + "x" + h + ", last pixel " + (whole ? "drawn" : "missing") + (tooLarge ? ", surface too large" : "")

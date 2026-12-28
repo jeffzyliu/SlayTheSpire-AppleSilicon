@@ -5,7 +5,7 @@ version that the game's Java classes have.
 
 Each file in `patches/` starts with its reason. Patches 01, 02 and 07 are needed on current macOS. Patches 03 to 06 and 08 to 10 are not needed for
 arm64, and the library builds without them. They build on each other: without 03, 06 no longer fits; without 04 or 05, 08; without 08, 09.
-Patch 09 must stay with patch 02: only its updates make the picture follow a change of the window.
+With patch 09, the picture follows a change of the window only through its list of notifications: that list must be complete.
 
 `tests/test-window.sh` and `tests/test-races.sh` check patch 02. The stock library fails the first in many runs. The fault that patch 07 repairs appears only on the real desktop, in
 about 1 of 25 runs: `tests/test-window.sh --runs 100 --real`.
