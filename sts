@@ -7,12 +7,14 @@
 #   ./sts bench [ROUNDS]                measure speed, energy and memory against the Intel game
 #   ./sts backup-saves [FOLDER]         copy the saves out of the apps in the Steam folder
 #   ./sts install [APP]                 put the app into the Steam folder, with your saves, settings and mods
-#   ./sts restore                       go back to the app that was there before, again with your saves
+#   ./sts restore [APP]                 go back to the app that was there before, or to APP, again with your saves
 #   ./sts hidpi on|off [APP]            draw in all pixels of a HiDPI display, or not; APP: the one in the Steam folder
 #
 # STOCK.app is only read. Default: ./SlayTheSpire-stock.app, else the game in the Steam folder.
-# Elsewhere, APP and NEW.app default to ./SlayTheSpireArm.app.
+# Elsewhere, APP and NEW.app default to ./SlayTheSpireArm.app. All paths start at the folder of this project.
+# If your Steam library is not in the usual place, set STS_GAME_DIR to the folder of the game in it.
 set -euo pipefail
+unset CDPATH
 cd "$(dirname "$0")"
 case "${1:-}" in
   build) shift; exec scripts/build.sh "$@";;
@@ -22,5 +24,5 @@ case "${1:-}" in
   backup-saves) shift; exec scripts/backup-saves.sh "$@";;
   install|restore) exec scripts/install.sh "$@";;
   hidpi) shift; exec scripts/hidpi.sh "$@";;
-  *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2;;
+  *) sed -n '2,16s/^# \{0,1\}//p' "$0" >&2; exit 2;;
 esac

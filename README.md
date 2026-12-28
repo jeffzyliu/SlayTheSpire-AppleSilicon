@@ -39,15 +39,17 @@ Then run:
 ./sts install        # puts the new app into your Steam folder, with your saves, settings and mods
 ```
 
-The build only reads your Steam copy. If it is not the original any more, put an unchanged copy here as `SlayTheSpire-stock.app`, or name it: `./sts build path/to/the.app`.
+The build only reads your Steam copy, and keeps a copy of the original here as `SlayTheSpire-stock.app`, without your saves. Later builds and checks use that one. If your Steam copy is not the original any more, name one that is: `./sts build path/to/the.app`.
+
+If your Steam library is not in the usual place, name the folder of the game in it before the commands, for example `export STS_GAME_DIR="/Volumes/Games/SteamLibrary/steamapps/common/SlayTheSpire"`.
 
 Then start the game from Steam, with or without mods.
 
-`./sts install` deletes nothing: the app that was there stays in the folder as `SlayTheSpire-old-DATE.app`. `./sts restore` goes back to it, and takes your newest saves along. The old apps use little space, because macOS shares equal files, but you may delete them when you are happy with the new one.
+`./sts install` deletes nothing: the app that was there stays in the folder as `SlayTheSpire-old-DATE.app`. `./sts restore` goes back to it, and takes your newest saves along. After several installs, name the app: `./sts restore SlayTheSpire-old-DATE.app`, or `./sts restore SlayTheSpire-stock.app` for the original Intel game. The old apps use little space, because macOS shares equal files, but you may delete them when you are happy with the new one.
 
 Some versions of ModTheSpire in the Workshop come with their own `mts-launcher.jar`. If yours is in the app when you install, it is kept and gets the arm64 libraries. If you copy one into the app later, run `./sts install` again.
 
-To build again later, the scripts need the original game: rename the first `SlayTheSpire-old-DATE.app` or name it in `./sts build path/to/the.app`. Do not use "Verify integrity of game files" in Steam: it puts the Intel files back.
+Do not use "Verify integrity of game files" in Steam: it puts the Intel files back.
 
 ## Borderless fullscreen and HiDPI mode
 
@@ -74,14 +76,14 @@ You do not have to trust a finished app, or that a build which ran to its end is
 
 | Stage | What is checked |
 |---|---|
-| Sources | Every download, both SDK files and the stock app must have a known checksum. Changes to someone else's source are small patch files with their reason at the top, and must fit exactly. |
+| Sources | Every download, both SDK files and the stock app must have a known checksum. The one exception are the libraries that Maven loads to build steamworks4j: it compares them with the checksums on its own server. Changes to someone else's source are small patch files with their reason at the top, and must fit exactly. |
 | Libraries | Each new library must be arm64, and have every function that Java looks up in the Intel one. |
-| App | Compared with the stock app file by file: only the launcher, the Java runtime and the listed libraries inside the jars may differ. `./sts check` repeats this at any time. |
+| App | Compared with the stock app file by file: only the launcher, the Java runtime and the listed libraries inside the jars may differ, and nothing may be added. The new files must be signed, as macOS demands. `./sts check` repeats this at any time, and lists what is yours in an installed app. |
 | Game | `./sts test` plays scripted games with fixed random numbers. Cards, damage and rewards must be the same as in recordings of the Intel game, state by state. One of the games is played with a made-up controller. |
 | Mod tools | The mod launcher and the mod uploader must make the same calls to a stand-in for Steam as the stock ones. |
 | Installing | `./sts install` replaces the app only when the new copy is complete, and keeps the old one. A test cuts it off and lets commands fail half-way, in a made-up Steam folder. |
 
-The build is repeatable: with the same Apple compiler and SDK, the [build by hand](docs/build-by-hand.md) and `./sts build` give the same app, byte for byte. A test runs that document's commands to prove it. More tests compare the sound and play with mods against the Intel game, and try the window, the mouse and the HiDPI mode; see [tests/README.md](tests/README.md). GitHub lints the scripts and builds all that needs neither the game nor the SDK, at every push and once a month.
+The build is repeatable: with the same Apple compiler and SDK, the [build by hand](docs/build-by-hand.md) and `./sts build` give the same app, byte for byte. A test runs that document's commands to prove it. More tests compare the sound and play with mods against the Intel game, and try the window, the mouse and the HiDPI mode; see [tests/README.md](tests/README.md). GitHub lints the scripts and builds all that needs neither the game nor the SDK, at every push and, while the project is active, once a month.
 
 The scripted games run without Steam and without network, in a sandbox that cannot write to your saves. So the tests do not prove what needs the real Steam, a real controller or a long game. The next section says what is still open.
 

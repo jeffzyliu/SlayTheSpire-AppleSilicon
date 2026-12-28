@@ -1,30 +1,37 @@
 #!/usr/bin/env bash
-# Copy the saves and preferences that Slay the Spire keeps inside its .app bundles, plus the
-# ModTheSpire settings, to a new timestamped folder. Reads the game folder, never writes to it.
+# Copy the saves and preferences that Slay the Spire keeps inside its .app bundles, plus the ModTheSpire settings, to a new
+# timestamped folder. Links are followed, so that the backup holds the files themselves. Reads the game folder, never writes to it.
 # Usage: scripts/backup-saves.sh [destination, default ~/SlayTheSpire-save-backups]
-set -euo pipefail
-game="${STS_GAME_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/SlayTheSpire}"
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$0")/lib.sh"
+need_game_folder
 dest="${1:-$HOME/SlayTheSpire-save-backups}/$(date +%Y%m%d-%H%M%S)"
-[ -d "$game" ] || { echo "no game folder: $game (set STS_GAME_DIR)" >&2; exit 1; }
-[ ! -e "$dest" ] || { echo "$dest already exists" >&2; exit 1; }
+[ ! -e "$dest" ] || die "$dest already exists"
 
-copied=0
 save() {  # SRC DEST: copy, then compare
   mkdir -p "$(dirname "$2")"
-  cp -Rp "$1" "$2"
-  diff -r "$1" "$2" > /dev/null || { echo "the copy of $1 differs from its source" >&2; exit 1; }
-  copied=$((copied + 1))
+  cp -RpL "$1" "$2" || die "cannot copy all of $1 (a link in it may lead nowhere). The backup in $dest is not complete."
+  diff -r "$1" "$2" > /dev/null || die "the copy of $1 differs from its source"
 }
 
-for app in "$game"/*.app; do
-  [ -L "$app" ] && continue
-  for item in saves preferences betaPreferences runs runresumer info.displayconfig; do
-    src="$app/Contents/Resources/$item"
-    if [ -e "$src" ]; then save "$src" "$dest/$(basename "$app")/$item"; fi
+with_saves=0
+for app in "$game_folder"/*.app; do
+  copied=()
+  for item in saves preferences betaPreferences runs runresumer info.displayconfig hidpi; do
+    from=$app/Contents/Resources/$item
+    if [ -e "$from" ] || [ -L "$from" ]; then
+      save "$from" "$dest/$(basename "$app")/$item"
+      copied+=("$item")
+    fi
   done
+  [ ${#copied[@]} = 0 ] || echo "$(basename "$app"): ${copied[*]}"
+  case " ${copied[*]-} " in *' saves '*|*' preferences '*) with_saves=$((with_saves + 1));; esac
 done
-mts="$HOME/Library/Preferences/ModTheSpire"
-if [ -d "$mts" ]; then save "$mts" "$dest/ModTheSpire"; fi
+[ "$with_saves" -gt 0 ] || die "found no saves and no preferences in the apps in $game_folder"
 
-[ "$copied" -gt 0 ] || { echo "found nothing to back up in $game" >&2; exit 1; }
-echo "backed up $copied items to $dest"
+mts="$HOME/Library/Preferences/ModTheSpire"
+if [ -d "$mts" ]; then
+  save "$mts" "$dest/ModTheSpire"
+  echo "settings of ModTheSpire"
+fi
+echo "Backed up to $dest"

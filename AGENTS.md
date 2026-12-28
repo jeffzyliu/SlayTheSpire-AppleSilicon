@@ -12,7 +12,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 | `./sts test [APP]` | plays scripted games without Steam and compares every game state with the Intel game | a built app |
 | `./sts bench [ROUNDS]` | measures speed, energy and memory against the Intel game | a built app, the stock app, Rosetta |
 | `./sts backup-saves` | copies the saves out of the apps in the Steam folder | |
-| `./sts install [APP]`, `./sts restore` | puts an app into the Steam folder with the player's data, and goes back. Only the user runs these | a built app |
+| `./sts install [APP]`, `./sts restore [APP]` | puts an app into the Steam folder with the player's data, and goes back. Only the user runs these | a built app |
 | `./sts hidpi on\|off [APP]` | switches the HiDPI mode of an app. Without APP, it changes the app in the Steam folder: only the user runs it so | an arm64 app |
 
 `components/NAME/build.sh` builds one component. A failed component leaves its log in `work/logs/NAME.log`.
@@ -31,7 +31,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 The user provides these files in the root. Git ignores them. Nobody may publish them.
 
 - `steamworks_sdk_153a.zip` and `steamworks_sdk_139.zip`, from the Steamworks partner site.
-- `SlayTheSpire-stock.app`: an unchanged copy of the Steam app. Without it, the scripts read the app in the Steam folder.
+- `SlayTheSpire-stock.app`: an unchanged copy of the Steam app. `./sts build` makes it from the app in the Steam folder if it is missing.
 
 ## Verification loop
 

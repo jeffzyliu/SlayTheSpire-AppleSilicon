@@ -287,6 +287,10 @@ jar of the mod tools. A jar stores the time of each file; with a fixed time, the
 ```bash
 app=$hand/SlayTheSpireArm.app
 cp -R SlayTheSpire-stock.app "$app"
+# if someone played this copy of the stock app: leave the saves and settings out
+for folder in saves preferences betaPreferences runs mods; do
+  [ ! -d "$app/Contents/Resources/$folder" ] || find "$app/Contents/Resources/$folder" -mindepth 1 -delete
+done
 clang -Wall -Werror -O2 -arch arm64 -mmacosx-version-min=11.0 components/launcher/launcher.c -o "$app/Contents/MacOS/SlayTheSpire"
 rm -r "$app/Contents/Resources/jre"
 cp -R "$JAVA_HOME/jre" "$app/Contents/Resources/jre"

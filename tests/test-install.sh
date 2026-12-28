@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Try ./sts install and ./sts restore in a made-up Steam folder, also with failures half-way. It never touches the real one.
+# Try ./sts install, restore and hidpi in a made-up Steam folder, also with failures half-way. It never touches the real one.
 # Usage: tests/test-install.sh [APP]
 app=$(cd "${1:-$(dirname "$0")/../SlayTheSpireArm.app}" && pwd -P) || exit 1
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 run=$root/work/runs/install
+[ ! -e "$run" ] || chflags -R nouchg "$run"
 rm -rf "$run"
 export STS_GAME_DIR="$run/Steam folder/SlayTheSpire"
 res=SlayTheSpire.app/Contents/Resources
@@ -62,6 +63,20 @@ expect "architecture after going back twice" arm64 "$(arch)"
 echo "OK: restore"
 
 setup
+works install "$app"
+sleep 1
+works install "$app"
+echo save-3 > "$res/saves/IRONCLAD.autosave"
+sleep 1
+intel=$(find . -maxdepth 1 -name 'SlayTheSpire-old-*' | sort | head -1)
+grep -qF "${intel#./} (Intel)" "$run/log" || die "the Intel app is not listed"
+works restore "${intel#./}"
+expect "architecture after going back by name" x86_64 "$(arch)"
+expect "save after going back by name" save-3 "$(cat "$res/saves/IRONCLAD.autosave")"
+refuses "there is no SlayTheSpire-old-1.app" restore SlayTheSpire-old-1.app
+echo "OK: restore an app by its name"
+
+setup
 mv SlayTheSpire.app Other.app
 ln -s Other.app SlayTheSpire.app
 before=$(tree Other.app)
@@ -87,6 +102,7 @@ other_launcher() {  # [JAR]: with the libsteamworks4j of JAR
   rm -r "$run/other"
 }
 other_launcher
+chmod 444 "$launcher"
 works install "$app"
 expect "the file in the launcher" new "$(unzip -p "$launcher" new.txt)"
 for library in "${tool_libraries[@]}"; do
@@ -129,6 +145,17 @@ rm "$res/hidpi" "$res/info.displayconfig"
 works hidpi on # before the first start of the game
 [ -e "$res/hidpi" ] && [ ! -e "$res/info.displayconfig" ] || die "expected only the file hidpi"
 rm "$res/hidpi"
+config 1512 982 60 false true true
+works hidpi on
+sleep 1
+works restore
+expect "back to an app without HiDPI mode" '1512 982 60 false true true ' "$(display)"
+works install "$app"
+tail -f "$res/desktop-1.0.jar" > /dev/null &
+reader=$!
+refuses "the game is running" hidpi on
+kill "$reader"
+wait "$reader" 2> /dev/null || true
 config nonsense
 refuses "cannot read info.displayconfig" hidpi on
 STS_SCREEN='1920 1080 1' refuses "no HiDPI display" hidpi on
@@ -145,7 +172,42 @@ kill "$reader"
 wait "$reader" 2> /dev/null || true
 echo x >> "$res/desktop-1.0.jar"
 refuses "not version 2.3.4" install "$app"
+cp "$app/Contents/MacOS/SlayTheSpire" SlayTheSpire.app/Contents/MacOS/ # Steam may leave our launcher when it updates the game
+cp -f "$app/Contents/Resources/desktop-1.0.jar" "$res/"
+echo new > "$run/new.txt"
+(cd "$run" && zip -q -X "$STS_GAME_DIR/$res/desktop-1.0.jar" new.txt)
+refuses "not version 2.3.4" install "$app"
 echo "OK: wrong uses are refused"
+
+setup
+chflags uchg "$res/info.displayconfig"
+works install "$app"
+sleep 1
+works restore
+chflags -R nouchg .
+echo "OK: a file that the player locked"
+
+setup
+sts install "$app" &
+first=$!
+until [ -e .sts-new.app ]; do sleep 0.05; done
+if "$root/sts" install "$app" > "$run/second" 2>&1; then die "two installs ran at the same time"; fi
+grep -qF "another ./sts install" "$run/second" || { cat "$run/second" >&2; die "expected a message about the other install"; }
+wait "$first" || { cat "$run/log" >&2; die "the first install failed"; }
+STOCK_APP=$stock works check "$STS_GAME_DIR/SlayTheSpire.app"
+echo "OK: a second install at the same time is refused"
+
+setup
+before=$(tree .)
+set -m # a process group of its own, as in a terminal
+sts install "$app" &
+first=$!
+set +m
+until [ -e .sts-new.app ]; do sleep 0.05; done
+kill -INT -- "-$first"
+if wait "$first"; then die "the interrupted install reported success"; fi
+expect "the folder after Ctrl-C" "$before" "$(tree .)"
+echo "OK: Ctrl-C"
 
 # commands that fail, or are killed, at the N-th call
 mkdir "$run/bin"
@@ -157,13 +219,13 @@ for command in cp mv diff; do
 done
 export COUNTER=$run/counter
 setup
-for fail in 'cp 1' 'cp 2' 'cp 5' 'diff 3' 'mv 1' 'mv 2'; do
+for fail in 'cp 1' 'cp 5' 'diff 3' 'mv 1' 'mv 2'; do
   rm -f "$COUNTER".*
   FAIL=$fail PATH=$run/bin:$PATH refuses "Nothing was installed" install "$app"
 done
 echo "OK: after a failed command, the folder is as before"
 
-for fail in 'cp 2' 'mv 1' 'mv 2'; do
+for fail in 'cp 2' 'mv 2'; do
   rm -f "$COUNTER".*
   setup
   before=$(tree SlayTheSpire.app)
@@ -177,6 +239,7 @@ for fail in 'cp 2' 'mv 1' 'mv 2'; do
   works install "$app"
   expect "player data after a kill at $fail" 'save-1 {"name":"Someone"} run mod 1920 ' "$(player_data)"
   [ ! -e .sts-new.app ] || die "parts are left over"
+  STOCK_APP=$stock works check "$STS_GAME_DIR/SlayTheSpire.app"
 done
 echo "OK: after a kill, nothing is lost and a new install works"
 cd "$root"

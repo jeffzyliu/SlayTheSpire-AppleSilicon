@@ -7,6 +7,8 @@
 | `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
 | `openal` | `test-sound.sh` |
 | `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
+| `scripts/backup-saves.sh` | `test-backup-saves.sh` |
+| `scripts/check.sh` | `test-check.sh` |
 
 `run-game.sh` copies the game out of an app into `work/runs/LABEL`, with a fresh fixed profile, and plays it by script: menu, new run, map,
 combats, rewards. It writes a trace of the game states, screenshots and the list of loaded libraries.
@@ -33,7 +35,8 @@ mods change, so there is no stored reference: it plays with the stock app and wi
 harness itself a mod.
 
 `test-install.sh` tries `./sts install` and `./sts restore` in a made-up Steam folder, with commands that fail or are killed half-way, and
-there also `./sts hidpi`.
+there also `./sts hidpi`. `test-backup-saves.sh` does the same for `./sts backup-saves`, with linked apps and saves. `test-check.sh` breaks copies
+of an app in one way after the other, and `./sts check` must notice each.
 
 `test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
 
