@@ -22,4 +22,6 @@ for component in java launcher libgdx lwjgl openal jinput jna discord; do # stea
   tail -1 work/ci.log
 done
 [ "$(find "$out" -name '*lib' -type f -path '*jars*' | wc -l | tr -d ' ')" = 8 ] || die "expected 8 libraries in $out"
+clang -Wall -Werror -Wno-deprecated-declarations -o work/ci.bin tests/sound/no_headphone_filter.c
+work/ci.bin "$out/jars/$game_jar/openal.dylib" || die "OpenAL must have no headphone filter"
 echo "OK"

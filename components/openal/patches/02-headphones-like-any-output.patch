@@ -1,0 +1,17 @@
+Treat headphones like any other output. OpenAL Soft turns on a filter (HRTF) for them, and changes the sound of stereo music, as soon as it
+finds the data for it on the Mac, for example from another OpenAL Soft. The Intel game has no such filter. Not needed for arm64.
+
+--- a/alc/backends/coreaudio.cpp
++++ b/alc/backends/coreaudio.cpp
+@@ -499,11 +499,7 @@
+         if(err != noErr)
+             WARN("Failed to get audio device type: '{}' ({})", FourCCPrinter{err}.c_str(), err);
+         else
+-        {
+             TRACE("Got device type '{}'", FourCCPrinter{type}.c_str());
+-            mDevice->mFlags.set(DeviceFlag::DirectEar,
+-               (type == kIOAudioOutputPortSubTypeHeadphones));
+-        }
+     }
+ 
+ #else
