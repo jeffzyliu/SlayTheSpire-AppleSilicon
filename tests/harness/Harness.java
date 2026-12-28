@@ -33,6 +33,8 @@ import com.megacrit.cardcrawl.relics.AbstractRelic;
 import com.megacrit.cardcrawl.rewards.RewardItem;
 import com.megacrit.cardcrawl.rooms.AbstractRoom;
 import com.megacrit.cardcrawl.screens.CardRewardScreen;
+import com.megacrit.cardcrawl.screens.mainMenu.MenuButton;
+import com.megacrit.cardcrawl.screens.options.ConfirmPopup;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileWriter;
@@ -54,6 +56,7 @@ import org.lwjgl.opengl.Display;
  * Plays a fixed script in the unmodified game and writes what happened, for comparison between builds.
  *
  * System properties: harness.out (output folder), harness.seed (as shown in the game), harness.floors (fights to win),
+ * harness.character (default IRONCLAD), harness.continue (true: save and quit in the second turn of the second fight, then continue),
  * harness.controllers (true: load the controller library, with the help of tests/controller/controller.m),
  * harness.fakeController (file for the events of the made-up controller in it: also play a turn with that controller),
  * harness.rusage (path of the rusage tool; its presence selects the benchmark mode).
@@ -93,6 +96,8 @@ public final class Harness implements Runnable {
     private int controllerWait;
     private boolean controllersLoaded;
     private int controllerTurns;
+    private boolean continueLater = Boolean.getBoolean("harness.continue");
+    private boolean quit;
     private int cursorX;
     private int cursorY;
     private String controllers = "not tested";
@@ -231,6 +236,10 @@ public final class Harness implements Runnable {
             runStarted = true;
             return;
         }
+        if (quit) {
+            if (settle(CardCrawlGame.mode == CardCrawlGame.GameMode.CHAR_SELECT && CardCrawlGame.mainMenuScreen != null && !CardCrawlGame.mainMenuScreen.fadedOut, 120)) continueRun();
+            return;
+        }
         if (CardCrawlGame.mode != CardCrawlGame.GameMode.GAMEPLAY || CardCrawlGame.dungeonTransitionScreen != null
                 || CardCrawlGame.dungeon == null || AbstractDungeon.currMapNode == null) return;
 
@@ -332,7 +341,7 @@ public final class Harness implements Runnable {
     /** What CharacterSelectScreen does when the player confirms, with a chosen seed. */
     private void startRun() throws Exception {
         seedGlobals();
-        CardCrawlGame.chosenCharacter = AbstractPlayer.PlayerClass.IRONCLAD;
+        CardCrawlGame.chosenCharacter = AbstractPlayer.PlayerClass.valueOf(System.getProperty("harness.character", "IRONCLAD"));
         Settings.seed = SeedHelper.getLong(seed);
         Settings.seedSet = true;
         Settings.isDailyRun = false;
@@ -343,6 +352,27 @@ public final class Harness implements Runnable {
         CardCrawlGame.mainMenuScreen.isFadingOut = true;
         CardCrawlGame.mainMenuScreen.fadeOutMusic();
         record("start", "\"seed\":" + quote(seed));
+    }
+
+    /** What the buttons "Save & Quit" and "Continue" do. The game saved when the fight began, so the fight starts again. */
+    private void saveAndQuit() throws Exception {
+        record("quit", "\"turn\":" + GameActionManager.turn);
+        Method yes = ConfirmPopup.class.getDeclaredMethod("yesButtonEffect");
+        yes.setAccessible(true);
+        yes.invoke(new ConfirmPopup("", "", ConfirmPopup.ConfirmType.EXIT));
+        quit = true;
+    }
+
+    private void continueRun() throws Exception {
+        for (MenuButton b : CardCrawlGame.mainMenuScreen.buttons) {
+            if (b.result != MenuButton.ClickResult.RESUME_GAME) continue;
+            seedGlobals();
+            record("continue", "\"seed\":" + quote(seed));
+            b.buttonEffect();
+            quit = false;
+            return;
+        }
+        fail("the menu does not offer to continue");
     }
 
     private void onMap() throws Exception {
@@ -413,6 +443,11 @@ public final class Harness implements Runnable {
             else controllers += ", played a turn";
         }
         if (finished) return;
+        if (continueLater && combatsWon == 1 && GameActionManager.turn == 2) {
+            continueLater = false;
+            saveAndQuit();
+            return;
+        }
         if (!combatShot) {
             combatShot = true;
             screenshot("combat");
