@@ -4,7 +4,8 @@
 
 | After a change to | Run also |
 |---|---|
-| `lwjgl` | `test-window.sh --fullscreen`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh` |
+| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-hidpi.sh`, `test-sound.sh`; before a release also the first four with `--real` |
+| the version of macOS | the same four with `--real` |
 | `openal` | `test-sound.sh` |
 | `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
 
@@ -15,8 +16,8 @@ combats, rewards. It writes a trace of the game states, screenshots and the list
   the run. The game then behaves as it does when Steam is not running.
 - The same result every time: the time per frame is fixed, the random numbers are seeded, and keyboard and mouse are cut off. This is also why
   it plays so fast.
-- The game window is hidden while it plays, so you can go on working. In a benchmark it stays behind your windows instead, because macOS may
-  slow down a hidden game.
+- The game plays on the stand-in desktop (below), so you can go on working. In a benchmark it has a visible window behind yours instead,
+  because macOS may slow down a hidden game.
 - It needs a display that is awake. When the display has slept for a while, macOS lists no display modes, and LWJGL then ends the program, in
   the stock app too.
 - The proof is the comparison. `reference/` holds the traces of the stock Intel app under Rosetta. The arm64 app must go through the same game
@@ -36,12 +37,24 @@ harness itself a mod.
 there also `./sts hidpi`.
 
 `test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
-`test-window.sh` changes size, style and position of a window, and with `--fullscreen` also tries that. Its window is visible and takes the focus.
 
-`test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
-gives it back, also with a click, lets another program show the arrow, and looks at the window level and the pointer from outside. It needs an unlocked screen and the mouse on the main display. Use no keyboard or mouse while it runs.
-`test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
-`test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
+## Windows
+
+The window tests and the scripted games run on a stand-in for the desktop, `window/stand_in_desktop.m`, and leave your focus and your mouse
+alone. The window is real, but transparent. The focus, the pointer, clicks and keys exist only inside the program. If the program reaches the
+real focus all the same, it ends with an error.
+
+- `test-window.sh` changes size, style and position of a window, and goes to fullscreen and back.
+- `test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
+  gives it back, also with a click, lets another program show the arrow, and looks at the window level and the pointer.
+- `test-surface.sh` resizes and minimises a window from outside LWJGL, and holds the main thread to see whether the game waits for it.
+- `test-hidpi.sh` needs a HiDPI main display. It checks the sizes and the mouse with HiDPI mode off and on, and then runs `test-borderless.sh` with it on.
+
+The stand-in does only what it was told about macOS. Whether macOS gives the focus, puts the arrow back by itself or shows true fullscreen,
+only the real desktop can tell, and only there appears the fault that LWJGL patch 07 repairs: run these tests with `--real`. They then take
+the focus and the mouse, and need an unlocked screen with the mouse on the main display. Use no keyboard or mouse meanwhile.
+
+## Other checks
 
 `ci.sh` holds the checks that need neither the game nor the Steamworks SDK. `.github/workflows/checks.yml` runs it on GitHub. For these checks, the names
 of the functions in the stock libraries are stored in `reference/stock-2.3.4.functions`, the output of `list-stock-functions.sh`.

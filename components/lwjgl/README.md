@@ -6,7 +6,8 @@ version that the game's Java classes have.
 Each file in `patches/` starts with its reason. Patches 01, 02 and 07 are needed on current macOS. Patches 03 to 06, 08 and 09 are not needed for
 arm64, and the library builds without them. They build on each other: without 03, 06 no longer fits; without 04 or 05, 08; without 08, 09.
 
-`tests/test-window.sh` checks patches 02 and 07. The stock library fails it in most runs.
+`tests/test-window.sh` checks patch 02. The stock library fails it in many runs. The fault that patch 07 repairs appears only on the real desktop, in
+about 1 of 25 runs: `tests/test-window.sh --runs 100 --real`.
 
 Patches 03 to 06 repair borderless fullscreen on the Mac. The game gets that mode by opening a window without a frame at the size of the main
 display. Patch 04 also hides the arrow of macOS in windows with

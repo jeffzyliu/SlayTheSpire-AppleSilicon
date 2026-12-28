@@ -1,14 +1,11 @@
 // Test only: loaded into the game with DYLD_INSERT_LIBRARIES, for tests of the controller library.
-// 1. It tells the program that its window has the focus. LWJGL and the controller library ask for that; so the test needs no focus.
-// 2. If $FAKE_CONTROLLER is set, it takes the place of the IOKit functions that the controller library calls and shows it one
-//    game controller. What that does comes from the file $FAKE_CONTROLLER, one event per line: "b BUTTON 0|1" or "a AXIS VALUE".
-//    Everything about other devices goes to the real IOKit.
-#import <AppKit/AppKit.h>
+// If $FAKE_CONTROLLER is set, it takes the place of the IOKit functions that the controller library calls and shows it one
+// game controller. What that does comes from the file $FAKE_CONTROLLER, one event per line: "b BUTTON 0|1" or "a AXIS VALUE".
+// Everything about other devices goes to the real IOKit.
 #import <dlfcn.h>
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
 #import <mach-o/nlist.h>
-#import <objc/runtime.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <IOKit/IOCFPlugIn.h>
 #import <IOKit/IOKitLib.h>
@@ -146,25 +143,6 @@ static kern_return_t destroy_plugin(IOCFPlugInInterface **interface) {
 
 static kern_return_t release(io_object_t object) {
 	return object == ITERATOR || object == DEVICE ? KERN_SUCCESS : IOObjectRelease(object);
-}
-
-// --- the focus ---
-
-@implementation NSWindow (Harness)
-- (BOOL)harnessIsKeyWindow { return YES; }
-@end
-
-@implementation NSApplication (Harness)
-- (NSWindow *)harnessKeyWindow { return [self harnessKeyWindow] ?: [[self windows] firstObject]; }
-@end
-
-static void exchange(Class class, SEL original, SEL mine) {
-	method_exchangeImplementations(class_getInstanceMethod(class, original), class_getInstanceMethod(class, mine));
-}
-
-__attribute__((constructor)) static void pretend_focus(void) {
-	exchange([NSWindow class], @selector(isKeyWindow), @selector(harnessIsKeyWindow));
-	exchange([NSApplication class], @selector(keyWindow), @selector(harnessKeyWindow));
 }
 
 INTERPOSE(matching_services, IOServiceGetMatchingServices);

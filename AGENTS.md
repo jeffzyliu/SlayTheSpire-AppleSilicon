@@ -47,7 +47,7 @@ A build that ends without an error is not yet a proof. Go through this loop for 
 
 If a test fails, first run it on the stock app or on the last good build. If that fails too, the cause is the Mac or the test, not the change: find it, and make the test say so. Do not weaken a test, or repeat it until it passes.
 
-Tests of windows need an awake, unlocked screen, and take the focus and the mouse: tell the user before. A benchmark needs a quiet Mac.
+Tests of windows need an awake screen. With `--real` they need it unlocked, and take the focus and the mouse: ask the user before. A benchmark needs a quiet Mac.
 
 ## Rules
 
