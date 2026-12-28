@@ -1,6 +1,7 @@
 Keep the pointer that the game chose, an invisible one, while the mouse is over its window. LWJGL sets it once, when the mouse enters the
-window, and macOS puts the arrow back: when the window opens, after a click that gives it the focus, and when the game comes back to the
-front. Not needed for arm64.
+window. The pointer belongs to the whole system, so macOS or any program can put the arrow back later, and the game gets no event: after the
+window opens, after a click that gives it the focus, after the crosshair of a screenshot. So look ten times a second whether the mouse is
+directly over the view of the window with the focus, and set the pointer again if it is. Not needed for arm64.
 
 --- a/src/native/macosx/context.h
 +++ b/src/native/macosx/context.h
@@ -14,20 +15,75 @@ front. Not needed for arm64.
  enum {
  	NSControlLeftKeyMask =      0x0001,
  	NSControlRightKeyMask =     0x2000,
---- a/src/native/macosx/org_lwjgl_opengl_Display.m
-+++ b/src/native/macosx/org_lwjgl_opengl_Display.m
-@@ -599,6 +599,11 @@
- 	(*env)->CallVoidMethod(env, _parent->jdisplay, mouseInsideWindow_callback, JNI_FALSE);
+@@ -108,6 +111,8 @@
+ 	NSOpenGLContext*        _openGLContext;
+ 	NSOpenGLPixelFormat*    _pixelFormat;
+ 	NSTrackingArea *		_trackingArea;
++	NSTimer *				_pointerTimer;
++	BOOL					_mouseInside;
  }
  
+ + (NSOpenGLPixelFormat*)defaultPixelFormat;
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -512,6 +512,14 @@
+ 											selector:@selector(windowResized:)
+ 											name:NSWindowDidResizeNotification
+ 											object:[self window]];
++
++	[_pointerTimer invalidate]; // a timer keeps its target, so it must end with the window
++	_pointerTimer = nil;
++
++	if ([self window] != nil) {
++		_pointerTimer = [NSTimer timerWithTimeInterval:0.1 target:self selector:@selector(keepPointer:) userInfo:nil repeats:YES];
++		[[NSRunLoop mainRunLoop] addTimer:_pointerTimer forMode:NSRunLoopCommonModes];
++	}
+ }
+ 
+ - (void)dealloc {
+@@ -578,6 +586,7 @@
+ }
+ 
+ -(void)mouseEntered:(NSEvent *)event {
++	_mouseInside = YES;
+ 	JNIEnv *env = attachCurrentThread();
+ 	if (env == nil || _parent == nil || _parent->jdisplay == nil) {
+ 		return;
+@@ -589,6 +598,7 @@
+ }
+ 
+ -(void)mouseExited:(NSEvent *)event {
++	_mouseInside = NO;
+ 	JNIEnv *env = attachCurrentThread();
+ 	if (env == nil || _parent == nil || _parent->jdisplay == nil) {
+ 		return;
+@@ -597,6 +607,26 @@
+ 	jclass display_class = (*env)->GetObjectClass(env, _parent->jdisplay);
+ 	jmethodID mouseInsideWindow_callback = (*env)->GetMethodID(env, display_class, "mouseInsideWindow", "(Z)V");
+ 	(*env)->CallVoidMethod(env, _parent->jdisplay, mouseInsideWindow_callback, JNI_FALSE);
++}
++
 +- (void)resetCursorRects {
 +	// macOS manages the pointer of a window with a frame, and shows the arrow where a view does not ask for another one
 +	if (viewCursor != nil) [self addCursorRect:[self visibleRect] cursor:viewCursor];
 +}
 +
++- (void)keepPointer:(NSTimer *)timer {
++	NSWindow *window = [self window];
++	NSPoint mouse = [self convertPoint:[window mouseLocationOutsideOfEventStream] fromView:nil];
++	BOOL inside = NSPointInRect(mouse, [self bounds])
++		&& [NSWindow windowNumberAtPoint:[NSEvent mouseLocation] belowWindowWithWindowNumber:0] == [window windowNumber];
++
++	if (inside != _mouseInside) {
++		if (inside) [self mouseEntered:nil];
++		else [self mouseExited:nil];
++	}
++
++	// [NSCursor currentCursor] does not tell when another program changed the pointer, so set it each time
++	if (inside && [window isKeyWindow]) [viewCursor set];
+ }
+ 
  - (void) drawRect:(NSRect)rect {
- 	// set black as the default background color 
- 	// for the nsview to avoid white flash on fullscreen
 --- a/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
 +++ b/src/native/macosx/org_lwjgl_opengl_MacOSXNativeMouse.m
 @@ -158,13 +158,14 @@
