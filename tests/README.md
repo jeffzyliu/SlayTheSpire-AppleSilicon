@@ -35,7 +35,8 @@ harness itself a mod.
 `test-install.sh` tries `./sts install` and `./sts restore` in a made-up Steam folder, with commands that fail or are killed half-way, and
 there also `./sts hidpi`.
 
-`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone.
+`test-sound.sh` records the sound of a scripted game to a file, with the stock app and with ours, and compares loudness, silence and tone. It also
+checks that OpenAL has no headphone filter.
 
 ## Windows
 
