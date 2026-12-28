@@ -16,10 +16,14 @@ for zip in steamworks_sdk_139.zip steamworks_sdk_153a.zip; do
   [ -f "$zip" ] || die "missing ./$zip: download it from https://partner.steamgames.com/downloads/list"
 done
 [ ! -e "$new" ] || die "$new already exists. Move it away first; if you played it, your saves are inside."
-[ -d "$stock" ] || die "no stock app at $stock"
 echo "Stock app: $stock"
-(cd "$stock" && shasum -a 256 -c --quiet "$stock_hashes" 2> /dev/null) ||
-  die "this is not the stock Steam app, version 2.3.4 (the files above differ)"
+need_stock
+
+if [ ! -e "$kept_stock" ]; then
+  clone_stock work/stock.app
+  mv work/stock.app "$kept_stock"
+  echo "Kept a copy of it as $kept_stock, for later builds and checks, and to go back to: ./sts restore SlayTheSpire-stock.app"
+fi
 
 rm -rf "$out"
 mkdir -p work/logs
@@ -31,8 +35,7 @@ done
 
 echo "Assembling the app"
 app=$root/work/new.app
-rm -rf "$app"
-cp -Rc "$stock" "$app"
+clone_stock "$app"
 rm -rf "$app/Contents/Resources/jre"
 cp -Rc "$out/Contents/" "$app/Contents"
 need_java

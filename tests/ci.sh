@@ -8,6 +8,7 @@ fetch https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellchec
 unpack "$fetched" work/shellcheck
 work/shellcheck/shellcheck -x sts scripts/*.sh components/*/build.sh tests/*.sh tests/window/*.sh
 tests/check-manual.sh
+tests/test-backup-saves.sh
 echo "== test tools"
 clang -Wall -Werror -O2 -o work/ci.bin tests/bench/rusage.c
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/harness/background.m
