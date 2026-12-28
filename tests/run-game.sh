@@ -53,24 +53,25 @@ if [ -n "${STS_MODS:-}" ]; then
   program=(-jar ModTheSpire.jar --skip-launcher --skip-intro --mods "$(IFS=,; echo "${ids[*]}")")
 fi
 
-options=()
-window=hide
+options=() libraries=()
 if [ "${STS_BENCH:-}" = 1 ]; then
   clang -Wall -Werror -O2 -o "$run/rusage" tests/bench/rusage.c
-  window=behind # macOS may slow down a hidden game
   options+=("-Dharness.rusage=$run/rusage")
+else
+  tests/window/build-desktop.sh "$run/desktop.dylib"
+  libraries+=("$run/desktop.dylib")
+  export STAND_IN_FOCUS=1 # the stock app does not ask for the focus, and the controller library needs it
+  options+=(-Dapple.awt.UIElement=true)
 fi
-insert=()
 if [ -n "${STS_CONTROLLERS:-}" ]; then
-  clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework AppKit -framework IOKit \
+  clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework CoreFoundation -framework IOKit \
     -o "$run/controller.dylib" tests/controller/controller.m
-  # macOS removes this variable when sandbox-exec starts, so env sets it after that
-  insert=(env "DYLD_INSERT_LIBRARIES=$run/controller.dylib")
+  libraries+=("$run/controller.dylib")
   options+=(-Dharness.controllers=true)
 fi
 if [ "${STS_CONTROLLERS:-}" = fake ]; then
   touch "$run/controller"
-  insert+=("FAKE_CONTROLLER=$run/controller")
+  export FAKE_CONTROLLER=$run/controller
   options+=("-Dharness.fakeController=$run/controller")
 fi
 if [ "${STS_SOUND:-}" = 1 ]; then
@@ -78,6 +79,9 @@ if [ "${STS_SOUND:-}" = 1 ]; then
   printf '[general]\nfrequency = 44100\n[wave]\nfile = %s\n' "$run/out/sound.wav" > "$run/alsoft.conf"
   export ALSOFT_DRIVERS=wave ALSOFT_CONF=$run/alsoft.conf
 fi
+# macOS removes this variable when sandbox-exec starts, so env sets it after that
+insert=()
+[ ${#libraries[@]} = 0 ] || insert=(env "DYLD_INSERT_LIBRARIES=$(IFS=:; echo "${libraries[*]}")")
 user_home=$HOME
 rc=0
 (cd "$run/game" && exec env HOME="$run/home" sandbox-exec -D HOME_DIR="$user_home" -D RUN_DIR="$run" -f "$root/tests/harness/no-steam.sb" \
@@ -86,8 +90,10 @@ rc=0
   ${options[@]+"${options[@]}"} "${program[@]}") > "$run/game.log" 2>&1 &
 game=$!
 trap 'kill "$game" 2> /dev/null || true' EXIT
-clang -fobjc-arc -Wall -Werror -framework AppKit -o "$run/background" tests/harness/background.m
-"$run/background" "$window" "$game" &
+if [ "${STS_BENCH:-}" = 1 ]; then
+  clang -fobjc-arc -Wall -Werror -framework AppKit -o "$run/background" tests/harness/background.m
+  "$run/background" "$game" &
+fi
 wait "$game" || rc=$?
 trap - EXIT
 

@@ -1,19 +1,13 @@
 // Test only: loaded into the game with DYLD_INSERT_LIBRARIES, for tests of the controller library.
-// 1. It tells the program that its window has the focus. LWJGL and the controller library ask for that; so the test needs no focus.
-// 2. If $FAKE_CONTROLLER is set, it takes the place of the IOKit functions that the controller library calls and shows it one
-//    game controller. What that does comes from the file $FAKE_CONTROLLER, one event per line: "b BUTTON 0|1" or "a AXIS VALUE".
-//    Everything about other devices goes to the real IOKit.
-#import <AppKit/AppKit.h>
-#import <dlfcn.h>
-#import <mach-o/dyld.h>
-#import <mach-o/loader.h>
-#import <mach-o/nlist.h>
-#import <objc/runtime.h>
+// If $FAKE_CONTROLLER is set, it takes the place of the IOKit functions that the controller library calls and shows it one
+// game controller. What that does comes from the file $FAKE_CONTROLLER, one event per line: "b BUTTON 0|1" or "a AXIS VALUE".
+// Everything about other devices goes to the real IOKit.
 #import <CoreFoundation/CoreFoundation.h>
 #import <IOKit/IOCFPlugIn.h>
 #import <IOKit/IOKitLib.h>
 #import <IOKit/hid/IOHIDKeys.h>
 #import <IOKit/hid/IOHIDLib.h>
+#import "../harness/old_library.h"
 
 enum { ITERATOR = 0x7fa4e001, DEVICE = 0x7fa4e002, BUTTONS = 12, AXES = 4, FIRST_BUTTON = 10, FIRST_AXIS = 100 };
 static const int axis_range[AXES][2] = {{0, 255}, {0, 65535}, {-32768, 32767}, {-127, 127}};
@@ -148,25 +142,6 @@ static kern_return_t release(io_object_t object) {
 	return object == ITERATOR || object == DEVICE ? KERN_SUCCESS : IOObjectRelease(object);
 }
 
-// --- the focus ---
-
-@implementation NSWindow (Harness)
-- (BOOL)harnessIsKeyWindow { return YES; }
-@end
-
-@implementation NSApplication (Harness)
-- (NSWindow *)harnessKeyWindow { return [self harnessKeyWindow] ?: [[self windows] firstObject]; }
-@end
-
-static void exchange(Class class, SEL original, SEL mine) {
-	method_exchangeImplementations(class_getInstanceMethod(class, original), class_getInstanceMethod(class, mine));
-}
-
-__attribute__((constructor)) static void pretend_focus(void) {
-	exchange([NSWindow class], @selector(isKeyWindow), @selector(harnessIsKeyWindow));
-	exchange([NSApplication class], @selector(keyWindow), @selector(harnessKeyWindow));
-}
-
 INTERPOSE(matching_services, IOServiceGetMatchingServices);
 INTERPOSE(iterator_next, IOIteratorNext);
 INTERPOSE(create_properties, IORegistryEntryCreateCFProperties);
@@ -175,45 +150,13 @@ INTERPOSE(destroy_plugin, IODestroyPlugInInterface);
 INTERPOSE(release, IOObjectRelease);
 
 #ifdef __x86_64__
-// The controller library in the stock app is linked for macOS 10.5, and dyld does not interpose in a library that old.
-// So put the functions into its table of imported symbols.
 static void redirect(const struct mach_header *header, intptr_t slide) {
-	const struct { const char *name; void *mine; } functions[] = {
+	const struct replacement functions[] = {
 		{"_IOServiceGetMatchingServices", matching_services}, {"_IOIteratorNext", iterator_next},
 		{"_IORegistryEntryCreateCFProperties", create_properties}, {"_IOCreatePlugInInterfaceForService", create_plugin},
 		{"_IODestroyPlugInInterface", destroy_plugin}, {"_IOObjectRelease", release},
 	};
-	Dl_info info;
-	if (!dladdr(header, &info) || !strstr(info.dli_fname, "libgdx-controllers-desktop64")) return;
-	const struct symtab_command *symtab = NULL;
-	const struct dysymtab_command *dysymtab = NULL;
-	const char *linkedit = NULL;
-	const struct load_command *command = (const void *)((const struct mach_header_64 *)header + 1);
-	for (uint32_t i = 0; i < header->ncmds; i++, command = (const void *)((const char *)command + command->cmdsize)) {
-		const struct segment_command_64 *segment = (const void *)command;
-		if (command->cmd == LC_SYMTAB) symtab = (const void *)command;
-		if (command->cmd == LC_DYSYMTAB) dysymtab = (const void *)command;
-		if (command->cmd == LC_SEGMENT_64 && !strcmp(segment->segname, SEG_LINKEDIT)) linkedit = (const char *)(slide + segment->vmaddr - segment->fileoff);
-	}
-	const struct nlist_64 *symbols = (const void *)(linkedit + symtab->symoff);
-	const uint32_t *indirect = (const void *)(linkedit + dysymtab->indirectsymoff);
-	command = (const void *)((const struct mach_header_64 *)header + 1);
-	for (uint32_t i = 0; i < header->ncmds; i++, command = (const void *)((const char *)command + command->cmdsize)) {
-		if (command->cmd != LC_SEGMENT_64) continue;
-		const struct segment_command_64 *segment = (const void *)command;
-		const struct section_64 *section = (const void *)(segment + 1);
-		for (uint32_t j = 0; j < segment->nsects; j++, section++) {
-			uint32_t type = section->flags & SECTION_TYPE;
-			if (type != S_LAZY_SYMBOL_POINTERS && type != S_NON_LAZY_SYMBOL_POINTERS) continue;
-			void **pointers = (void **)(slide + section->addr);
-			for (size_t k = 0; k < section->size / sizeof(void *); k++) {
-				uint32_t index = indirect[section->reserved1 + k];
-				if (index & (INDIRECT_SYMBOL_LOCAL | INDIRECT_SYMBOL_ABS)) continue;
-				const char *name = linkedit + symtab->stroff + symbols[index].n_un.n_strx;
-				for (size_t f = 0; f < sizeof functions / sizeof *functions; f++) if (!strcmp(name, functions[f].name)) pointers[k] = functions[f].mine;
-			}
-		}
-	}
+	replace_imports(header, slide, "libgdx-controllers-desktop64", functions, sizeof functions / sizeof *functions);
 }
 
 __attribute__((constructor)) static void redirect_old_library(void) { _dyld_register_func_for_add_image(redirect); }

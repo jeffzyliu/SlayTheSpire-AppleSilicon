@@ -1,13 +1,12 @@
-// Keep a game that is being started from taking the focus: wait until it is the active app, then either hide it
-// ("hide") or put the app that was active before back in front ("behind"), with the game window still on screen.
-// Usage: background hide|behind PID
+// Keep a game that is being measured behind the other windows: wait until it is the active app, then put the app that was active
+// before back in front. The game window stays on screen, because macOS may slow down a hidden game.
+// Usage: background PID
 #import <AppKit/AppKit.h>
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        if (argc != 3) return 2;
-        BOOL hide = !strcmp(argv[1], "hide");
-        pid_t pid = atoi(argv[2]);
+        if (argc != 2) return 2;
+        pid_t pid = atoi(argv[1]);
         NSRunningApplication *before = NSWorkspace.sharedWorkspace.frontmostApplication;
         // the game activates itself more than once while it starts, so keep watching for a while
         NSDate *end = [NSDate dateWithTimeIntervalSinceNow:15];
@@ -18,9 +17,7 @@ int main(int argc, char **argv) {
                 before = front;
                 continue;
             }
-            if (hide) {
-                [front hide];
-            } else if (before.bundleURL) {
+            if (before.bundleURL) {
                 NSWorkspaceOpenConfiguration *c = [NSWorkspaceOpenConfiguration configuration];
                 c.activates = YES;
                 [NSWorkspace.sharedWorkspace openApplicationAtURL:before.bundleURL configuration:c completionHandler:nil];

@@ -6,12 +6,15 @@ echo "== scripts"
 fetch https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.darwin.aarch64.tar.gz \
   c014f7e5f766d68c9ce6f2cd322f8c2b7e531dc7ad7f008b30ec76b6d606a307
 unpack "$fetched" work/shellcheck
-work/shellcheck/shellcheck -x sts scripts/*.sh components/*/build.sh tests/*.sh
+work/shellcheck/shellcheck -x sts scripts/*.sh components/*/build.sh tests/*.sh tests/window/*.sh
 tests/check-manual.sh
 echo "== test tools"
 clang -Wall -Werror -O2 -o work/ci.bin tests/bench/rusage.c
 clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/harness/background.m
-clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework AppKit -framework IOKit -o work/ci.bin tests/controller/controller.m
+clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/watch.m
+clang -fobjc-arc -Wall -Werror -framework AppKit -o work/ci.bin tests/window/other.m
+tests/window/build-desktop.sh work/ci.bin
+clang -Wall -Werror -Wno-deprecated-declarations -arch arm64 -arch x86_64 -dynamiclib -framework CoreFoundation -framework IOKit -o work/ci.bin tests/controller/controller.m
 rm -rf "$out"
 for component in java launcher libgdx lwjgl openal jinput jna discord; do # steamworks4j needs the SDK
   echo "== $component"

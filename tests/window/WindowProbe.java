@@ -26,14 +26,12 @@ public class WindowProbe {
         double seconds = (System.nanoTime() - start) / 1e9;
         System.out.println("vsync " + (seconds > 0.4 ? "waits" : "does not wait"));
         Display.setVSyncEnabled(false);
-        if (args[0].equals("fullscreen")) {
-            Display.setDisplayModeAndFullscreen(Display.getDesktopDisplayMode());
-            System.out.println("fullscreen " + Display.isFullscreen());
-            for (int i = 0; i < 10; i++) frame(0, 0, 1);
-            Display.setFullscreen(false);
-            Display.setDisplayMode(new DisplayMode(960, 540));
-            report("back in a window");
-        }
+        Display.setDisplayModeAndFullscreen(Display.getDesktopDisplayMode());
+        System.out.println("fullscreen " + Display.isFullscreen());
+        for (int i = 0; i < 10; i++) frame(0, 0, 1);
+        Display.setFullscreen(false);
+        Display.setDisplayMode(new DisplayMode(960, 540));
+        report("back in a window");
         Mouse.setGrabbed(false);
         Display.destroy();
         Display.setDisplayMode(new DisplayMode(640, 360));
