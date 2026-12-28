@@ -3,6 +3,7 @@
 # Usage: tests/test-mods.sh [APP]            with BaseMod and StSLib
 #        tests/test-mods.sh --list [APP]     with the default mod list of ModTheSpire on this Mac
 # The mods come from the Steam Workshop folder, or from the folder mods of the installed game. They are copied; nothing there changes.
+# Items of the Workshop may bring a ModTheSpire of their own: the official one comes first.
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 jars=(BaseMod.jar StSLib.jar) label=mods
@@ -15,14 +16,17 @@ if [ "${1:-}" = --list ]; then
 fi
 app=${1:-SlayTheSpireArm.app}
 steam="$HOME/Library/Application Support/Steam/steamapps"
+workshop=$steam/workshop/content/646570
 
 mods=$root/work/runs/$label
 rm -rf "$mods"
 mkdir -p "$mods/mods"
 take() {  # NAME.jar DIR
   local found
-  found=$(find "$steam/workshop/content/646570" "$steam/common/SlayTheSpire/SlayTheSpire.app/Contents/Resources/mods" -name "$1" 2> /dev/null | head -1)
+  # find reports a folder that is not there, such as mods, as an error
+  found=$({ find "$workshop/1605060445" "$workshop" "$steam/common/SlayTheSpire/SlayTheSpire.app/Contents/Resources/mods" -name "$1" 2> /dev/null || true; } | sed -n 1p)
   [ -n "$found" ] || die "$1 is not in the Steam Workshop folder: subscribe to it"
+  echo "$1: from ${found#"$steam/"}"
   cp "$found" "$2/"
 }
 take ModTheSpire.jar "$mods"

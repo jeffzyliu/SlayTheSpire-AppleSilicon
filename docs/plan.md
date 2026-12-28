@@ -14,6 +14,8 @@ The app builds with one command and passes its tests. The user plays with it, fr
 
 - Another Mac than one M4 Pro with macOS 27. GitHub builds a part of it on macOS 26.
 - Dragging the window to a display with another scale.
+- Real headphones. OpenAL no longer turns its filter on for them, tried with a made-up jack.
+- Sound outputs that start slowly or have one side, such as Bluetooth headsets.
 - The real Discord, and the mod uploader with the real Steam.
 - What a real update by Steam leaves of an installed app. `./sts install` refuses to put an old version over a new one, tried with made-up updates.
 - HiDPI mode by the scripts on any display but a 4K one that shows 1920 x 1080.

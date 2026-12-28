@@ -65,5 +65,6 @@ has "$real/mts-launcher.log" "Could not connect to Steam"
 mkdir -p "$real/item/content"
 cp "$fake/item/config.json" "$real/item/"
 if tool "$real" mod-uploader upload -w item; then die "the mod uploader found Steam inside the sandbox"; fi
+has "$real/mod-uploader.log" "Steam API failed to initialize correctly"
 if grep -nE 'UnsatisfiedLinkError|SteamException' "$real"/*.log >&2; then die "a library did not load"; fi
 echo "OK: the mod launcher and the mod uploader make the same calls to Steam as in the stock app"

@@ -2,13 +2,14 @@
 # Play the harness script in a throwaway copy of an app, without Steam or network, on a fixed fresh profile.
 # Usage: tests/run-game.sh APP LABEL [SEED] [COMBATS]
 # Environment: STS_JRE (run on this JRE, not the one of the app),
+#   STS_CHARACTER (default IRONCLAD), STS_LANGUAGE (default ENG), STS_CONTINUE=1 (save, quit and continue on the way),
 #   STS_CONTROLLERS=1 (also load the controller library),
 #   STS_CONTROLLERS=fake (the same with a made-up controller, which also plays a turn),
 #   STS_SOUND=1 (write the sound to out/sound.wav, at full volume; nothing is audible),
 #   STS_MODS=DIR (start with DIR/ModTheSpire.jar and all mods of DIR/mods),
 #   STS_FPS (frame rate cap, default 240), STS_BENCH=1 (benchmark mode, see tests/bench.sh)
 # Output: work/runs/LABEL/out (trace.jsonl, screenshots, images.txt, result.txt) and work/runs/LABEL/game.log
-[ $# -ge 2 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,11p' "$0" >&2; exit 2; }
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
 # shellcheck source=scripts/tools.sh
@@ -31,7 +32,7 @@ p=$run/game/preferences
 echo '{"DEFAULT_SLOT":"0","PROFILE_NAME":"Harness"}' > "$p/STSSaveSlots"
 echo '{"name":"Harness","alias":"harness"}' > "$p/STSPlayer"
 echo '{"Master Volume":"0.0","Ambience On":"true","Mute in Bg":"false"}' > "$p/STSSound"
-echo '{"Upload Data":"false","Fast Mode":"true"}' > "$p/STSGameplaySettings"
+echo '{"Upload Data":"false","Fast Mode":"true","LANGUAGE":"'"${STS_LANGUAGE:-ENG}"'"}' > "$p/STSGameplaySettings"
 echo '{"NEOW_SKIP":"false","NEOW_INTRO":"true","NO_FTUE":"true","COMBAT_TIP":"true","BLOCK TIP":"true","POWER_TIP":"true","M_POWER_TIP":"true","ENERGY_USE_TIP":"true","SHUFFLE_TIP":"true","POTION_TIP":"true","CARD_REWARD_TIP":"true","INTENT_TIP":"true","RELIC_TIP":"true"}' > "$p/STSTips"
 
 sources=(tests/harness/Harness.java) class_path=desktop-1.0.jar
@@ -53,7 +54,8 @@ if [ -n "${STS_MODS:-}" ]; then
   program=(-jar ModTheSpire.jar --skip-launcher --skip-intro --mods "$(IFS=,; echo "${ids[*]}")")
 fi
 
-options=() libraries=()
+options=("-Dharness.character=${STS_CHARACTER:-IRONCLAD}") libraries=()
+[ "${STS_CONTINUE:-}" != 1 ] || options+=(-Dharness.continue=true)
 if [ "${STS_BENCH:-}" = 1 ]; then
   clang -Wall -Werror -O2 -o "$run/rusage" tests/bench/rusage.c
   options+=("-Dharness.rusage=$run/rusage")
