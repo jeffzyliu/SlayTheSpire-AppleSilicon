@@ -185,6 +185,7 @@ echo "OK: wrong uses are refused"
 
 setup
 chflags uchg "$res/info.displayconfig"
+chmod +a "everyone deny delete" "$res/mods"
 chmod 555 "$res/mods"
 works install "$app"
 sleep 1

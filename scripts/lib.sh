@@ -50,12 +50,13 @@ clone_stock() {  # TARGET
   cp -RcH "$stock" "$1"
   make_writable "$1"
   while IFS= read -r file; do rm -f "$1/$file"; done < <(foreign_files "$1")
-  find "$1/Contents/Resources" -mindepth 2 -type d -empty -delete
+  find "$1/Contents/Resources" -mindepth 2 -type d -empty ! -path '*/Resources/jre/*' -delete
 }
 
 # A copy keeps the locks and the permissions of the player's files, and then nobody could delete it
 make_writable() {  # APP
   chflags -R nouchg "$1"
+  find "$1" ! -type l -exec chmod -N {} + # not chmod -RN, which follows links
   find "$1" -type d ! -perm -u+w -exec chmod u+w {} +
 }
 discard() {  # APP

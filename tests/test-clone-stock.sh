@@ -16,9 +16,11 @@ echo mod > "$played/$res/mods/A mod.jar"
 echo run > "$played/$res/runs/IRONCLAD/1.run"
 echo run > "$run/elsewhere/1.run"
 ln -s "$run/elsewhere" "$played/$res/runs/linked"
+ln -s "$run/elsewhere/1.run" "$played/$res/runs/linked.run"
 touch "$played/Contents/.DS_Store" "$played/Contents/MacOS/extra" "$played/$res/jre/extra"
 echo 1920 > "$played/$res/info.displayconfig"
 chflags uchg "$played/$res/info.displayconfig"
+chmod +a "everyone deny delete" "$played/$res/mods" "$run/elsewhere/1.run"
 chmod 555 "$played/$res/mods"
 before=$(state "$played")
 
@@ -28,13 +30,13 @@ for stock in "$played" "$run/link.app"; do
   clone_stock "$copy"
   [ ! -L "$copy" ] || die "the copy of a link is a link, so a build would change the original"
   [ -z "$(foreign_files "$copy")" ] || die "the copy holds: $(foreign_files "$copy")"
-  [ -d "$copy/$res/saves" ] || die "the empty folder for saves is missing"
+  for folder in saves jre/lib/applet; do [ -d "$copy/$res/$folder" ] || die "the empty folder $folder is missing"; done
   (stock=$copy; need_stock)
   echo x > "$copy/Contents/MacOS/SlayTheSpire"
   [ "$(state "$played")" = "$before" ] || die "the original changed"
   discard "$copy"
 done
-[ -s "$run/elsewhere/1.run" ] || die "a file outside the app is gone"
+[[ $(ls -le "$run/elsewhere/1.run") == *"deny delete"* ]] || die "a file outside the app is gone or changed"
 
 discard "$run"
 echo "OK: the copy of the stock app is clean, and the original is as it was"
