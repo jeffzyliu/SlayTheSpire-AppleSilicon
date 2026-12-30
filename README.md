@@ -22,6 +22,8 @@ The same scripted game with the Intel app under Rosetta and with this build, on 
 
 The energy is that of the processor only, not of the graphics chip and the screen, and the runs are short and without mods. [docs/benchmark.md](docs/benchmark.md) has all numbers and how they were measured. `./sts bench` measures your own Mac.
 
+My mod [Lighter Spire](https://github.com/jeffzyliu/SlayTheSpire-LighterSpire) takes more work off the processor in this build.
+
 ## Usage
 
 You need:

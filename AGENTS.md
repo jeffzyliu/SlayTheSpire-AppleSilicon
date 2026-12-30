@@ -20,7 +20,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 ## Layout
 
 - `components/NAME/`: one replaced part each. `build.sh` holds the pinned source and the build; `patches/` holds the changes to that source; `README.md` holds what one must know to change it.
-- `scripts/`: `lib.sh` (shared functions, the list of replaced files), `tools.sh` (pinned build tools), and one script for each other command of `./sts`.
+- `scripts/`: `lib.sh` (shared functions, the list of replaced files), `tools.sh` (pinned build tools), and the scripts of the other commands of `./sts`, but `test` and `bench`, which are in `tests/`.
 - `tests/`: the game harness, the Intel reference, the benchmark, the checks that GitHub runs. See `tests/README.md`.
 - `docs/plan.md`: what is open, what is not tested, and what was decided. Read it first, and update it with every step.
 - `docs/benchmark.md`: the measured speed, energy and memory.
