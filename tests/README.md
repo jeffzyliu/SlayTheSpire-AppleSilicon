@@ -56,7 +56,7 @@ alone. The window is real, but transparent. The focus, the pointer, clicks and k
 real focus all the same, it ends with an error.
 
 - `test-window.sh` changes size, style and position of a window, and goes to fullscreen and back.
-- `test-leaks.sh` types a lot: key events must leave nothing behind.
+- `test-leaks.sh` opens one window after the other and types a lot: closed windows and key events must leave nothing behind.
 - `test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
   gives it back, also with a click, lets another program show the arrow, and looks at the window level, the pointer, and what the game gets
   of clicks, the wheel and keys. It also lays another window over the mouse, and moves and resizes the window from outside.

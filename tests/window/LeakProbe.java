@@ -10,6 +10,14 @@ public class LeakProbe {
         Display.create();
         draw(300);
 
+        for (int i = 0; i < 10; i++) {
+            Display.setDisplayMode(new DisplayMode(600 + i % 2 * 100, 400)); // LWJGL closes the window and opens another one
+            draw(200);
+            StandInDesktop.viewsAlive();
+        }
+        draw(2500); // a closed window is freed a second later
+        System.out.println("views after 10 new windows: " + StandInDesktop.viewsAlive());
+
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < 100000; i++) text.append('a');
         type(text.toString(), 5); // whatever is made once

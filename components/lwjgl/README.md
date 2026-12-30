@@ -3,7 +3,7 @@
 `liblwjgl` opens the window, reads keyboard and mouse, and passes OpenGL and OpenAL calls on. It is built from the official sources of the
 version that the game's Java classes have.
 
-Each file in `patches/` starts with its reason. Patches 01, 02 and 07 are needed on current macOS. Patches 03 to 06 and 08 to 10 and 12 are not needed for
+Each file in `patches/` starts with its reason. Patches 01, 02 and 07 are needed on current macOS. Patches 03 to 06 and 08 to 12 are not needed for
 arm64, and the library builds without them. They build on each other: without 03, 06 no longer fits; without 04 or 05, 08; without 08, 09; without 10, 12.
 With patch 09, the picture follows a change of the window only through its list of notifications: that list must be complete.
 
@@ -25,4 +25,4 @@ Patch 09 is an optimisation, measured in `docs/benchmark.md`. `tests/test-surfac
 
 Patch 10 repairs a crash that the Intel game has too. `tests/test-races.sh` checks it.
 
-Patch 12 repairs a leak that the Intel game has too. `tests/test-leaks.sh` checks it.
+Patches 11 and 12 repair two leaks that the Intel game has too. `tests/test-leaks.sh` checks them.
