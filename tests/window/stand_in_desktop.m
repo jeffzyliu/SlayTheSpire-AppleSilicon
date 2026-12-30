@@ -20,6 +20,7 @@ static __weak NSWindow *notified;
 static NSPoint mouse = {-1, -1}; // from the bottom left, as AppKit counts
 static NSCursor *pointer;
 static int hides; // macOS counts them too
+static BOOL covered; // by a window of another program, where the mouse is
 
 static void hide_pointer(void) { hides++; }
 static void unhide_pointer(void) { if (hides > 0) hides--; }
@@ -94,7 +95,7 @@ static void focus_changed(void) {
 }
 - (NSPoint)standIn_mouseLocationOutsideOfEventStream { return [self convertPointFromScreen:mouse]; }
 + (NSInteger)standIn_windowNumberAtPoint:(NSPoint)point belowWindowWithWindowNumber:(NSInteger)number {
-	return NSPointInRect(point, front().frame) ? front().windowNumber : 0;
+	return !covered && NSPointInRect(point, front().frame) ? front().windowNumber : 0;
 }
 @end
 
@@ -243,6 +244,42 @@ void stand_in_palette(bool open) {
 		focus_changed();
 	});
 	if (open) stand_in_show_arrow();
+}
+
+void stand_in_cover(bool cover) { on_main_thread(^{ covered = cover; }); }
+
+/** As a tool that arranges windows does it: 0 fill the screen, 1 move aside, 2 a small window. */
+void stand_in_arrange(int how) {
+	on_main_thread(^{
+		NSRect screen = NSScreen.screens[0].frame;
+		if (how == 0) [front() setFrame:screen display:YES];
+		if (how == 1) [front() setFrameOrigin:NSMakePoint(front().frame.origin.x + 100, front().frame.origin.y)];
+		if (how == 2) [front() setFrame:NSMakeRect(100, 100, 600, 400) display:YES];
+	});
+}
+
+bool stand_in_in_mission_control(void) {
+	__block bool in;
+	on_main_thread(^{
+		NSWindowCollectionBehavior wanted = NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorParticipatesInCycle
+			| NSWindowCollectionBehaviorFullScreenAuxiliary;
+		in = (front().collectionBehavior & wanted) == wanted;
+	});
+	return in;
+}
+
+/** How many of the views are still there that a window had at one of these calls. */
+int stand_in_views_alive(void) {
+	static NSHashTable *views;
+	__block int alive;
+	on_main_thread(^{
+		if (!views) views = [NSHashTable weakObjectsHashTable];
+		@autoreleasepool {
+			if (front()) [views addObject:front().contentView];
+			alive = (int)views.allObjects.count;
+		}
+	});
+	return alive;
 }
 
 /** x, y: points from the top left of the main display. */

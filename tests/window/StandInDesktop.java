@@ -20,6 +20,10 @@ final class StandInDesktop {
     static void mouseOften(int milliseconds) { call("mouse_often", milliseconds); }
     static void type(String text, int keyCode) { call("type", text, keyCode); }
     static void mainDisplay(double width, double height) { call("main_display", width, height); }
+    static void cover(boolean covered) { call("cover", covered ? 1 : 0); }
+    static void arrange(int how) { call("arrange", how); }
+    static boolean inMissionControl() { return (call("in_mission_control") & 0xFF) != 0; }
+    static int viewsAlive() { return call("views_alive"); }
     static int windowLevel() { return call("window_level"); }
     static boolean pointerVisible() { return (call("pointer_visible") & 0xFF) != 0; }
 
