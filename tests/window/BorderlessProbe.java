@@ -66,6 +66,26 @@ public class BorderlessProbe {
         }
         while (Keyboard.next()) input.append(" key ").append(Keyboard.getKeyName(Keyboard.getEventKey())).append(Keyboard.getEventKeyState() ? " down" : " up");
         System.out.println(input);
+
+        StandInDesktop.moveMouse(500, 500);
+        StandInDesktop.cover(true);
+        draw(500);
+        System.out.println("under another window: mouse " + (Mouse.isInsideWindow() ? "inside" : "outside"));
+        StandInDesktop.cover(false);
+        draw(500);
+        System.out.println("after that window: mouse " + (Mouse.isInsideWindow() ? "inside" : "outside"));
+
+        arrange(0, "made to fill the screen");
+        arrange(1, "moved aside");
+        arrange(0, "made to fill it again");
+        arrange(2, "made small");
+    }
+
+    private static void arrange(int how, String when) {
+        StandInDesktop.arrange(how);
+        draw(500);
+        String missionControl = how == 0 ? ", Mission Control " + (StandInDesktop.inMissionControl() ? "shows it" : "leaves it out") : "";
+        System.out.println(when + ": level " + StandInDesktop.windowLevel() + missionControl);
     }
 
     private static void report(String when) {

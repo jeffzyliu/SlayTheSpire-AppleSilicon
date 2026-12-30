@@ -1,0 +1,27 @@
+Free the view of a closed window. LWJGL removed it from the window and kept it, one for each change of the size or of fullscreen,
+and each old view stayed registered for notifications. tests/test-leaks.sh shows it. Not needed for arm64: the Intel game has the fault too.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -189,6 +189,7 @@ + (void) destroyWindow {
+ 
+ + (void) destroyWindow {
+ 	MacOSXWindowInfo *window_info = peer_info->window_info;
++	MacOSXOpenGLView *view = window_info->view;
+ 	
+ 	if (window_info->fullscreen) {
+ 		[window_info->view exitFullScreenModeWithOptions: nil];
+@@ -220,6 +221,13 @@ + (void) destroyWindow {
+ 			}
+ 		}
+ 	}
++
++	// after the removal, which makes the view listen to the size of every window
++	[[NSNotificationCenter defaultCenter] removeObserver:view];
++	[view setParent:NULL];
++	window_info->view = nil;
++	// as late as the window, as AppKit may still hold both; the block keeps the view until then, and this drops what alloc gave
++	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [view release]; });
+ }
+ 
+ - (BOOL)canBecomeKeyWindow;
