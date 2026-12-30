@@ -9,9 +9,6 @@ The app builds with one command and passes its tests. The user plays with it, fr
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
 - Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
   replacement of `jre/bin/java` could correct that.
-- BorderlessFullscreen: its window test on GitHub crashes now and then while the window opens, on the old runner too. It runs the stock LWJGL,
-  whose `setView:` call on the game's thread races with the main thread (patch 02 fixes this). Opening a window 600 times crashed 8 times,
-  and 0 times with only that call moved to the main thread. Decide whether the test gets such a shim.
 
 ## Not tested
 
