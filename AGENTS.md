@@ -25,6 +25,7 @@ mod launcher run on Apple Silicon Macs without Rosetta 2.
 - `docs/plan.md`: what is open, what is not tested, and what was decided. Read it first, and update it with every step.
 - `docs/benchmark.md`: the measured speed, energy and memory.
 - `docs/how-it-works.md`: how the app is put together, why each part is replaced, what stays Intel.
+- `docs/opengl-fallback/`: what to do if Apple removes OpenGL.
 - `docs/build-by-hand.md`: the same build as commands to type. It follows the scripts.
 - `work/`: everything that the scripts download or make, and can make again. Git ignores it. Before you delete it, look for apps and backups that someone put there.
 
