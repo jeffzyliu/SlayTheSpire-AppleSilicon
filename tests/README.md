@@ -4,7 +4,7 @@
 
 | After a change to | Run also |
 |---|---|
-| `lwjgl` | `test-window.sh`, `test-borderless.sh`, `test-surface.sh`, `test-races.sh`, `test-hidpi.sh`, `test-sound.sh`, `test-mods.sh`, and `verify.sh` of the mod BorderlessFullscreen |
+| `lwjgl` | `test-window.sh`, `test-leaks.sh`, `test-borderless.sh`, `test-surface.sh`, `test-races.sh`, `test-hidpi.sh`, `test-sound.sh`, `test-mods.sh`, and `verify.sh` of the mod BorderlessFullscreen |
 | `jna` | `test-mods.sh`, and `verify.sh` of the mod BorderlessFullscreen |
 | `openal` | `test-sound.sh` |
 | `scripts/install.sh` or `scripts/hidpi.sh` | `test-install.sh` |
@@ -56,9 +56,10 @@ alone. The window is real, but transparent. The focus, the pointer, clicks and k
 real focus all the same, it ends with an error.
 
 - `test-window.sh` changes size, style and position of a window, and goes to fullscreen and back.
+- `test-leaks.sh` types a lot: key events must leave nothing behind.
 - `test-borderless.sh` opens a window that fills the main display, a smaller one and one with a frame, takes the focus away in several ways and
   gives it back, also with a click, lets another program show the arrow, and looks at the window level, the pointer, and what the game gets
-  of clicks, the wheel and keys.
+  of clicks, the wheel and keys. It also lays another window over the mouse, and moves and resizes the window from outside.
 - `test-surface.sh` resizes and minimises a window from outside LWJGL, in normal and in HiDPI mode, looks whether the picture fills it, and
   holds the main thread to see whether the game waits for it.
 - `test-races.sh` lets macOS change the size while the program draws, and sends clicks and turns of the wheel while windows open and close.

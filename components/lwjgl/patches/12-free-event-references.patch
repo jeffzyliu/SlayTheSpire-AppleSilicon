@@ -1,0 +1,142 @@
+Free the references to Java objects that each event of the window leaves behind: its handlers run on the main thread, which never
+returns to Java. After hours of input, the garbage collector got slower. tests/test-leaks.sh shows it. Not needed for arm64: the Intel
+game has the fault too.
+
+--- a/src/native/macosx/org_lwjgl_opengl_Display.m
++++ b/src/native/macosx/org_lwjgl_opengl_Display.m
+@@ -90,6 +90,18 @@ static NSRect scaleRect(NSRect r, float scale) {
+ 	return NSMakeRect(r.origin.x * scale, r.origin.y * scale, r.size.width * scale, r.size.height * scale);
+ }
+ 
++// The main thread never returns to Java: without a frame of its own, a handler would keep its references to Java objects for good
++static JNIEnv *attachWithFrame(void) {
++	JNIEnv *env = attachCurrentThread();
++	return env != NULL && (*env)->PushLocalFrame(env, 8) == 0 ? env : NULL;
++}
++
++static void popFrame(JNIEnv **env) {
++	if (*env != NULL) (**env)->PopLocalFrame(*env, NULL);
++}
++
++#define HANDLER_ENV(env) __attribute__((cleanup(popFrame))) JNIEnv *env = attachWithFrame()
++
+ @implementation MacOSXKeyableWindow
+ 
+ + (void) createWindow {
+@@ -280,7 +292,7 @@ - (BOOL)windowShouldClose:(id)sender {
+ 
+ - (BOOL)windowShouldClose:(id)sender {
+ 	if (_parent != nil) {
+-		JNIEnv *env = attachCurrentThread();
++		HANDLER_ENV(env);
+ 		jclass display_class = (*env)->GetObjectClass(env, _parent->jdisplay);
+ 		jmethodID close_callback = (*env)->GetMethodID(env, display_class, "doHandleQuit", "()V");
+ 		(*env)->CallVoidMethod(env, _parent->jdisplay, close_callback);
+@@ -362,7 +374,7 @@ - (void)keyDown:(NSEvent *)event {
+ }
+ 
+ - (void)keyDown:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
+ 	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+@@ -379,7 +391,7 @@ - (void)keyUp:(NSEvent *)event {
+ }
+ 
+ - (void)keyUp:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
+ 	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+@@ -396,7 +408,7 @@ - (void)flagsChanged:(NSEvent *)event {
+ }
+ 
+ - (void)flagsChanged:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject keyboard = _parent == nil ? nil : _parent->jkeyboard;
+ 	if (env == nil || event == nil || keyboard == nil) {
+ 		return;
+@@ -451,7 +463,7 @@ - (void)mouseButtonState:(NSEvent *)event :(int)button
+ }
+ 
+ - (void)mouseButtonState:(NSEvent *)event :(int)button :(int)state {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -502,7 +514,7 @@ - (void)mouseDragged:(NSEvent *)event {
+ }
+ 
+ - (void)mouseDragged:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -515,7 +527,7 @@ - (void)rightMouseDragged:(NSEvent *)event {
+ }
+ 
+ - (void)rightMouseDragged:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -528,7 +540,7 @@ - (void)otherMouseDragged:(NSEvent *)event {
+ }
+ 
+ - (void)otherMouseDragged:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -541,7 +553,7 @@ - (void)mouseMoved:(NSEvent *)event {
+ }
+ 
+ - (void)mouseMoved:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -554,7 +566,7 @@ - (void)scrollWheel:(NSEvent *)event {
+ }
+ 
+ - (void)scrollWheel:(NSEvent *)event {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	jobject mouse = _parent == nil ? nil : _parent->jmouse;
+ 	if (env == nil || event == nil || mouse == nil) {
+ 		return;
+@@ -596,7 +608,7 @@ - (void)viewDidChangeBackingProperties {
+ }
+ 
+ - (void)viewDidChangeBackingProperties {
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	if (env == nil || _parent == nil || _parent->jdisplay == nil) {
+ 		return;
+ 	}
+@@ -647,7 +659,7 @@ -(void)mouseEntered:(NSEvent *)event {
+ 
+ -(void)mouseEntered:(NSEvent *)event {
+ 	_mouseInside = YES;
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	if (env == nil || _parent == nil || _parent->jdisplay == nil) {
+ 		return;
+ 	}
+@@ -659,7 +671,7 @@ -(void)mouseExited:(NSEvent *)event {
+ 
+ -(void)mouseExited:(NSEvent *)event {
+ 	_mouseInside = NO;
+-	JNIEnv *env = attachCurrentThread();
++	HANDLER_ENV(env);
+ 	if (env == nil || _parent == nil || _parent->jdisplay == nil) {
+ 		return;
+ 	}
