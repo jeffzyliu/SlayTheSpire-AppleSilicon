@@ -8,7 +8,7 @@ It is not part of the build. This page holds what one needs to make it again.
 - **Mesa 26.3.3**, <https://archive.mesa3d.org/mesa-26.3.3.tar.xz>, SHA-256
   `36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025`.
 - **`mesa-window-surfaces.patch`** in this folder. Without it, EGL on macOS cannot draw into a window.
-- **Two Homebrew bottles**, at `https://ghcr.io/v2/homebrew/core/NAME/blobs/sha256:SHA256`:
+- **Two Homebrew bottles**, at `https://ghcr.io/v2/homebrew/core/NAME/blobs/sha256:SHA256` (send the header `Authorization: Bearer QQ==`):
 
   | NAME | Version | SHA-256 | Gives |
   |---|---|---|---|

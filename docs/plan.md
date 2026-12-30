@@ -9,6 +9,10 @@ The app builds with one command and passes its tests. The user plays with it, fr
 - [ ] Try a real controller: `tests/check-controller.sh`, also with `SlayTheSpire-stock.app`; then the game.
 - Optional, not now: the window of the mod loader is not sharp on a HiDPI display, because Java 8 asks macOS for the wrong display. A small
   replacement of `jre/bin/java` could correct that.
+- Optional: closed views of a window are never freed, and each mouse and key event leaves a reference behind in Java. Neither matters in
+  normal play (audit of 28 December, a7 and a8).
+- Optional: no test covers that the borderless window follows a move or a resize, or its flags for Mission Control (patch 03).
+- BorderlessFullscreen: its window test on GitHub runs on `macos-15-intel`, which ends in autumn 2027, and a release needs that test.
 
 ## Not tested
 
