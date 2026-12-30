@@ -1,3 +1,4 @@
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
@@ -24,7 +25,8 @@ public class LeakProbe {
         long before = usedMegabytes();
         type(text.toString(), 100);
         long grown = usedMegabytes() - before;
-        System.out.println("key events: " + (grown < 10 ? "freed" : grown + " MB kept"));
+        if (!Keyboard.next()) System.out.println("key events: none arrived");
+        else System.out.println("key events: " + (grown < 10 ? "freed" : grown + " MB kept"));
         System.exit(0);
     }
 

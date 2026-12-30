@@ -6,6 +6,7 @@
 source "$(dirname "$0")/window/probe.sh"
 prepare_probe leaks LeakProbe "$@"
 [ -z "$real" ] || die "no --real: the test counts on the stand-in desktop"
+export STAND_IN_FOCUS=1 # the stock app does not ask for the focus, and without it no key arrives
 (cd "$dir" && exec_probe "$dir/probe.log") || die "the program failed; see $dir/probe.log"
 diff - <(seen "$dir/probe.log" | grep -E '^(views|key events)') >&2 << 'END' || die "something is not freed: < expected, > seen"
 views after 10 new windows: 1
